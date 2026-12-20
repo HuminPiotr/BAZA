@@ -5,4 +5,5 @@
 - `wydania/RRRR-MM-DD.md` — codzienne wydania (5 wiadomości)
 
 ## Harmonogram
-- Wydanie zaplanowane: codziennie w południe czasu warszawskiego (szczegóły zadania: patrz niżej).
+- Wydanie zaplanowane: zadanie „Kurier BAZA”, codziennie o 11:48 czasu warszawskiego, każde uruchomienie
+  to nowa sesja w projekcie BAZA z powiadomieniem push. Zmiana godziny: w ustawieniach zaplanowanych zadań Claude.

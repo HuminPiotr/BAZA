@@ -39,6 +39,11 @@ Mózgi są w `asystenci/`. Przed edycją w Obsidianie pobierz najnowsze zmiany, 
 
 Albo poproś o to Claude w sesji na repozytorium BAZA.
 
+## Zapis
+
+Asystenci zapisują wiedzę prosto na gałąź `main` (procedura w `CLAUDE.md`, sekcja 4).
+Sprawdzone 2026-12-20: sesja Claude Code w chmurze może pushować na `main`.
+
 ## Dla twórców
 
 - Reguły wspólne asystentów: `CLAUDE.md`.
