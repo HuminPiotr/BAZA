@@ -1,0 +1,39 @@
+# BAZA
+
+Osobisty zespół asystentów AI z trwałymi mózgami. Działa w ramach subskrypcji Claude.
+
+## Jak porozmawiać z asystentem
+
+**Mac:** aplikacja Claude → zakładka **Code** → nowa sesja na repozytorium **BAZA**.
+**iPhone:** aplikacja Claude → **Code** → nowa sesja na repozytorium **BAZA**.
+
+W sesji wpisz komendę asystenta albo po prostu zwróć się do niego:
+
+| Asystent | Komenda | Kiedy |
+|---|---|---|
+| Planista | `/planista` albo „Planisto, …” | rano: plan dnia, przegląd tygodnia, cele |
+| Trener judo | `/trener-judo` albo „Trenerze, …” | wieczorem: raport z treningu, strategia, transkrypty |
+| Kurier | `/kurier` albo „Kurierze, …” | sam o 12:00; w rozmowie: zmiana dziedzin i stron, wydanie na żądanie |
+
+Na koniec rozmowy asystent sam zapisuje to, czego się nauczył, i wysyła zmiany do repozytorium.
+Asystenci nie zaglądają sobie nawzajem do mózgów, chyba że o to poprosisz
+(„Planisto, sprawdź, co trener kazał mi ćwiczyć”, „przekaż to trenerowi”).
+
+## Przeglądanie mózgów w Obsidianie
+
+Sklonuj repozytorium na Maca (np. GitHub Desktop) i w Obsidianie wybierz **Open folder as vault** → folder BAZA.
+Mózgi są w `asystenci/`. Przed edycją w Obsidianie pobierz najnowsze zmiany, a po edycji je wyślij.
+
+## Dodanie nowego asystenta
+
+1. Skopiuj `asystenci/_szablon/` do `asystenci/<nazwa>/`.
+2. Skopiuj `.claude/skills/_szablon/` do `.claude/skills/<nazwa>/` i w `SKILL.md` ustaw `name: <nazwa>`, opis i treść.
+3. Uruchom `python3 narzedzia/sprawdz_baze.py` — ma wypisać `BAZA OK`.
+
+Albo poproś o to Claude w sesji na repozytorium BAZA.
+
+## Dla twórców
+
+- Reguły wspólne asystentów: `CLAUDE.md`.
+- Testy: `python3 -m unittest discover testy -v`.
+- Walidator struktury: `python3 narzedzia/sprawdz_baze.py`.
