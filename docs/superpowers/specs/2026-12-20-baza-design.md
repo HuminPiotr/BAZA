@@ -118,7 +118,8 @@ Dodanie nowego asystenta = nowy skill + nowy folder z `INDEX.md`. Warto mieć sz
 - Zadanie zaplanowane Claude Code **w chmurze** (nie lokalne na Macu, bo Mac w południe może spać), codziennie o 12:00 czasu warszawskiego, działające na repo BAZA, z dostępem do sieci i prawem zapisu na `main`. _(Decyzja projektanta.)_
 - Czyta `zrodla-zaufane.md` (dziedziny i lista rzetelnych źródeł), wyszukuje w sieci, wybiera 5 najciekawszych wiadomości z ostatniej doby. Każda: tytuł, 2–3 zdania, dlaczego ważne, link do źródła.
 - Zapisuje wydanie w `wydania/RRRR-MM-DD.md`. Powiadomienie w wersji 1: standardowe powiadomienie aplikacji Claude o zakończeniu zadania, którego treść to 5 tytułów; pełne wydanie w pliku. Bez maila, Slacka ani innych usług. _(Decyzja projektanta.)_
-- Dziedziny na start: **DO UZUPEŁNIENIA przez właściciela.**
+- Dziedziny na start: **AI oraz vibe coding** (decyzja właściciela).
+- Dziedziny i źródła są zmienne. Właściciel może: (a) w rozmowie z Kurierem dodać lub usunąć dziedzinę albo konkretną stronę („dodaj dziedzinę judo”, „bierz newsy z tej strony”), a Kurier sam aktualizuje `zrodla-zaufane.md`; (b) poprosić o wydanie na żądanie z wybranej dziedziny lub tylko z konkretnych stron, poza stałą porą. Plik `zrodla-zaufane.md` ma więc sekcje per dziedzina, a w każdej listę stron; strona może być oznaczona jako „tylko ta” (wydanie wyłącznie z niej).
 - „Rzetelne” w wersji 1 = tylko domeny z listy w `zrodla-zaufane.md`, którą właściciel edytuje (moja decyzja; listę startową proponuje kurier przy pierwszym uruchomieniu, właściciel ją zatwierdza).
 - Unika powtórzeń: sprawdza 7 poprzednich wydań.
 
