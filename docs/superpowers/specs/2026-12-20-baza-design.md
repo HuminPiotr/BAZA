@@ -1,12 +1,14 @@
 # BAZA — projekt systemu
 
-_Data: 2026-12-20 · Status: szkic do akceptacji_
+_Data: 2026-12-20 · Status: zaakceptowany przez właściciela (2026-12-20)_
 
 ## 1. Po co to jest
 
 BAZA to osobisty zespół asystentów AI, który towarzyszy właścicielowi przez cały dzień. Każdy asystent ma swoją rolę (planista, trener judo, kurier newsów, później np. game developer czy generator filmów) i swój własny, trwały „mózg”, czyli notatki w stylu second brain, które sam uzupełnia. Dzięki temu nie trzeba w każdej rozmowie tłumaczyć wszystkiego od nowa, a wiedza z różnych dziedzin życia nie rozprasza się po przypadkowych czatach.
 
 Całość działa w ramach subskrypcji Claude właściciela, bez płatnego API.
+
+Wizja długoterminowa: BAZA ma wyrosnąć na potężne narzędzie wspierające właściciela w pracy w szeroko pojętej AI. Ten projekt to świadomie skromny początek; struktura (asystent = skill + folder) ma pozwolić dokładać kolejnych asystentów bez przebudowy.
 
 ## 2. Jak wygląda dzień z BAZĄ (scenariusze właściciela)
 
