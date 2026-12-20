@@ -19,6 +19,13 @@ Na koniec rozmowy asystent sam zapisuje to, czego się nauczył, i wysyła zmian
 Asystenci nie zaglądają sobie nawzajem do mózgów, chyba że o to poprosisz
 („Planisto, sprawdź, co trener kazał mi ćwiczyć”, „przekaż to trenerowi”).
 
+## Widżet „BAZA — dziś” na Macu
+
+Widżet to artefakt Claude: https://claude.ai/artifact/TJqNpAeKK5w9rXfQSN8p2X
+Otwórz go w aplikacji Claude na Macu i z jego menu wybierz instalację jako aplikacja (pasek menu).
+Pokazuje zadania na dziś, które Planista zapisuje po porannej rozmowie. Gdy planu na dziś jeszcze nie ma,
+pokazuje „Brak planu na dziś. Porozmawiaj z Planistą.” Odhaczanie zadań: powiedz Planiście, co zrobiłeś.
+
 ## Przeglądanie mózgów w Obsidianie
 
 Sklonuj repozytorium na Maca (np. GitHub Desktop) i w Obsidianie wybierz **Open folder as vault** → folder BAZA.
@@ -35,5 +42,6 @@ Albo poproś o to Claude w sesji na repozytorium BAZA.
 ## Dla twórców
 
 - Reguły wspólne asystentów: `CLAUDE.md`.
-- Testy: `python3 -m unittest discover testy -v`.
+- Testy: `python3 -m unittest discover testy -v` oraz test widżetu `node widzet/test_widzet.js` (Playwright).
+- Źródło widżetu: `widzet/index.html` (kopia strony artefaktu; po zmianie trzeba ją ponownie wgrać do artefaktu).
 - Walidator struktury: `python3 narzedzia/sprawdz_baze.py`.

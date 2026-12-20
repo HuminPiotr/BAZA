@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BAZA — dziś</title>
+<meta name="claude:search" content="Mały widżet z listą zadań na dziś, ustalonych rano z asystentem planującym. Pokazuje datę, zadania do zrobienia i zrobione (przekreślone). Ciemne, kompaktowe okienko do paska menu, w stylu listy to-do.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--ink:#fff;--mut:#b9a8c9;--acc:#ff8fa3;--dusk:#8f7aa8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:520px;margin:0 auto;padding:20px 18px 24px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:1px solid #3a2a44;padding-bottom:12px;margin-bottom:14px}
+h1{font:300 34px/1.05 "Inter Tight",Inter,sans-serif;margin:0}
+#data{color:var(--mut);font-size:14px}
+#licznik{color:var(--acc);font:500 15px Inter,sans-serif;white-space:nowrap}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+li{display:flex;gap:12px;align-items:flex-start;padding:10px 4px;border-radius:8px}
+li .k{flex:none;width:20px;height:20px;margin-top:2px;border:2px solid var(--dusk);border-radius:6px;display:grid;place-items:center;font-size:13px;line-height:1}
+li.z .k{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+li.z span:last-child{color:var(--mut);text-decoration:line-through}
+#info{color:var(--mut);margin:8px 4px}
+#info b{color:var(--acc);font-weight:500}
+footer{margin-top:18px;color:#7d6a8d;font-size:13px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div><h1>Dziś</h1><div id="data"></div></div>
+    <div id="licznik"></div>
+  </header>
+  <ul id="lista"></ul>
+  <p id="info">Ładowanie planu…</p>
+  <footer>BAZA · Planista</footer>
+</main>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const dzisiaj = () => {
+    const d = new Date();
+    const p = n => String(n).padStart(2, "0");
+    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+  };
+  const ladnaData = () => new Date().toLocaleDateString("pl-PL", {weekday: "long", day: "numeric", month: "long"});
+  let ostatni = null;
+
+  function rysuj() {
+    $("data").textContent = ladnaData();
+    const lista = $("lista"), info = $("info");
+    lista.replaceChildren();
+    $("licznik").textContent = "";
+    const rec = ostatni;
+    if (!rec || rec.data !== dzisiaj()) {
+      info.innerHTML = "Brak planu na dziś. <b>Porozmawiaj z Planistą.</b>";
+      info.hidden = false;
+      return;
+    }
+    const zadania = Array.isArray(rec.zadania) ? rec.zadania : [];
+    if (!zadania.length) {
+      info.textContent = "Brak zadań na dziś.";
+      info.hidden = false;
+      return;
+    }
+    info.hidden = true;
+    for (const z of zadania) {
+      const li = document.createElement("li");
+      if (z.zrobione) li.className = "z";
+      const k = document.createElement("span");
+      k.className = "k";
+      k.textContent = z.zrobione ? "✓" : "";
+      const t = document.createElement("span");
+      t.textContent = String(z.tekst ?? "");
+      li.append(k, t);
+      lista.append(li);
+    }
+    const zrobione = zadania.filter(z => z.zrobione).length;
+    $("licznik").textContent = zrobione + " / " + zadania.length;
+  }
+
+  rysuj();
+  // Odśwież co 2 minuty (zmiana dnia o północy i ewentualne braki w subskrypcji).
+  setInterval(rysuj, 120000);
+
+  const limit = setTimeout(() => {
+    if (!ostatni) { $("info").textContent = "Nie udało się wczytać planu. Otwórz widżet ponownie za chwilę."; }
+  }, 10000);
+
+  (async () => {
+    const db = window.claude && window.claude.use ? await window.claude.use("db") : null;
+    if (!db) { clearTimeout(limit); $("info").textContent = "Widżet działa tylko po zalogowaniu w Claude."; return; }
+    db.doc("plan/dzis").onSnapshot(snap => {
+      clearTimeout(limit);
+      ostatni = snap.exists ? snap.data() : null;
+      rysuj();
+    }, () => {
+      clearTimeout(limit);
+      $("info").textContent = "Nie udało się wczytać planu.";
+    });
+  })();
+}
+</script>
+</body>
+</html>

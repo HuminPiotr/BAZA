@@ -6,4 +6,4 @@
 - `dni/RRRR-MM-DD.md` — zadania dnia (źródło dla widżetu)
 
 ## Widżet
-- Artefakt: _(uzupełnia się przy instalacji widżetu)_
+- Artefakt „BAZA — dziś”: slug `d50b0fe4-1ae8-4351-b12d-198c6667b6bc`, dokument `plan/dzis` (szczegóły w skillu)
