@@ -64,6 +64,20 @@ class TestSprawdzBaze(unittest.TestCase):
         bledy = sprawdz_baze(self.korzen)
         self.assertTrue(any("asystenci/x/" in b for b in bledy))
 
+    def test_skill_bez_folderu_mozgu(self):
+        sk = self.korzen / ".claude/skills/nowy"
+        sk.mkdir(parents=True)
+        (sk / "SKILL.md").write_text(
+            "---\nname: nowy\ndescription: Opis\n---\nasystenci/nowy/\n", encoding="utf-8")
+        bledy = sprawdz_baze(self.korzen)
+        self.assertTrue(any("asystenci/nowy/" in b for b in bledy))
+
+    def test_szablon_skilla_pomijany(self):
+        sk = self.korzen / ".claude/skills/_szablon"
+        sk.mkdir(parents=True)
+        (sk / "SKILL.md").write_text("---\nname: _szablon\ndescription: x\n---\n", encoding="utf-8")
+        self.assertEqual(sprawdz_baze(self.korzen), [])
+
 
 if __name__ == "__main__":
     unittest.main()

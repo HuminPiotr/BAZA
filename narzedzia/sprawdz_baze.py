@@ -32,6 +32,15 @@ def _frontmatter(tekst: str) -> dict[str, str] | None:
 def sprawdz_baze(korzen: Path) -> list[str]:
     bledy: list[str] = []
     asystenci = korzen / "asystenci"
+    skille = korzen / ".claude" / "skills"
+    if skille.is_dir():
+        for sk in sorted(p for p in skille.iterdir() if p.is_dir()):
+            if sk.name.startswith(("_", ".")):
+                continue
+            if not (asystenci / sk.name).is_dir():
+                bledy.append(
+                    f"Skill .claude/skills/{sk.name}/ nie ma mózgu asystenci/{sk.name}/"
+                )
     if not asystenci.is_dir():
         return bledy
     for folder in sorted(p for p in asystenci.iterdir() if p.is_dir()):

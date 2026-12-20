@@ -54,7 +54,8 @@ Do mózgów innych asystentów zaglądasz tylko na wyraźną prośbę właścici
 Widżet „BAZA — dziś” to artefakt Claude (slug `d50b0fe4-1ae8-4351-b12d-198c6667b6bc`) z bazą danych.
 Czyta jeden dokument: `plan/dzis` = `{"data": "RRRR-MM-DD", "zadania": [{"tekst": str, "zrobione": bool}]}`.
 
-Po każdej zmianie pliku dnia:
+Po każdej zmianie **dzisiejszego** pliku dnia (plan na jutro, ustalony wieczorem, wysyłasz do widżetu
+dopiero następnego dnia rano, przy pierwszej rozmowie — inaczej widżet straci dzisiejszy plan):
 1. `python3 narzedzia/plan_dnia.py asystenci/planista/dni/RRRR-MM-DD.md` → JSON.
 2. `db_get` (slug wyżej, ścieżka `plan/dzis`) → weź `version`.
 3. `db_write` z jedną operacją `set` na `plan/dzis`, `data` = JSON z kroku 1, `ifVersion` = wersja z kroku 2
