@@ -373,7 +373,7 @@ function rysujUmysly() {
 async function wybierz(id) {
   const u = st.umysly.find(x => x.id === id); if (!u || st.zajety) return;
   if (st.akt?.id !== id) zrzucRozmowe();
-  st.akt = u; st.msgs = []; st.plik = null; st.zrodlo = false; ls.set('baza.umysl', id); pokazDzis(false);
+  st.akt = u; st.msgs = []; st.plik = null; ls.set('baza.umysl', id); pokazDzis(false);
   rysujUmysly();
   for (const e of [$('#h-av')]) { e.style.background = kolor(u.id); e.textContent = u.tytul[0].toUpperCase(); }
   $('#h-nazwa').textContent = u.tytul; $('#h-opis').textContent = u.opis;
@@ -435,11 +435,12 @@ function narzedzia(u) {
        const w = await D.fs.readdir(baza + (s ? '/' + s : ''));
        return w.filter(x => !x.name.startsWith('.')).map(x => x.name + (x.isDirectory ? '/' : ''));
      }},
-    {name: 'czytaj_notatke', description: 'Czyta jeden plik z Twojego mózgu.',
-     inputSchema: {type: 'object', properties: {sciezka: {type: 'string', description: 'np. "profil.md"'}}, required: ['sciezka']},
-     execute: async ({sciezka}) => {
+    {name: 'czytaj_notatke', description: 'Czyta jeden plik z Twojego mózgu, do 60000 znaków naraz. Dłuższy plik (np. transkrypt w zrodla/) czytaj w częściach: wynik kończy się wtedy wskazówką, od którego znaku czytać dalej (parametr od).',
+     inputSchema: {type: 'object', properties: {sciezka: {type: 'string', description: 'np. "profil.md"'}, od: {type: 'integer', description: 'od którego znaku czytać (domyślnie 0)'}}, required: ['sciezka']},
+     execute: async ({sciezka, od}) => {
        const t = await D.fs.readFile(baza + '/' + bezpieczna(sciezka), 'utf8');
-       return t.length > 20000 ? t.slice(0, 20000) + '\n…(ucięte)' : t;
+       const start = Math.max(0, Math.min(t.length, Number(od) || 0)), kon = start + 60000;
+       return kon < t.length ? t.slice(start, kon) + `\n…(ucięte: plik ma ${t.length} znaków, czytaj dalej z od=${kon})` : t.slice(start);
      }},
     {name: 'szukaj_w_mozgu', description: 'Szuka frazy (bez wielkości liter) we wszystkich plikach .md Twojego mózgu. Zwraca ścieżki i fragmenty.',
      inputSchema: {type: 'object', properties: {fraza: {type: 'string'}}, required: ['fraza']},
@@ -577,7 +578,7 @@ async function historia() {
   $('#p-srodek').querySelectorAll('.hist').forEach(b => b.addEventListener('click', async () => {
     await zrzucRozmowe();
     const t = await rdOr(`${kat}/${b.dataset.n}`);
-    st.msgs = parsujRozmowe(t, u); st.plik = `${kat}/${b.dataset.n}`; st.zrodlo = false;
+    st.msgs = parsujRozmowe(t, u); st.plik = `${kat}/${b.dataset.n}`;
     zamknij(); rysujRozmowe(true);
   }));
 }
@@ -598,12 +599,15 @@ function panel(tyt, opis, srodek, przyciski) {
 const zamknij = () => { $('#panel').hidden = true; $('#wiad').focus(); };
 
 // ---------- Zapisz wiedzę ----------
+// Źródło dodane w tej rozmowie (z wiadomości „Dodałem źródło …”), więc działa też po otwarciu rozmowy z Historii.
+const zrodloRozmowy = () => st.msgs.filter(m => m.role === 'user').map(m => (m.text.match(/^Dodałem źródło (zrodla\/\S+\.md)/) || [])[1]).filter(Boolean).at(-1) || null;
 const ZAKAZANE = /(^|\/)(INDEX|skrzynka|log)\.md$/;
 async function zapiszWiedze() {
   const u = st.akt; if (!u || st.zajety) return;
   if (!st.msgs.some(m => m.role === 'assistant' && m.text)) { panel('Zapisz wiedzę', 'Najpierw porozmawiaj z umysłem.', '', [['Zamknij', zamknij, true]]); return; }
   if (!S) return;
   zajety('Wybieram, co zapamiętać…');
+  const zr = zrodloRozmowy();
   const prompt = `${st.ctx}
 
 === ROZMOWA ===
@@ -619,7 +623,9 @@ Rozmowa się kończy. Zdecyduj, co z niej trwale zapisać w Twoim mózgu, zgodni
 - nie zmieniaj INDEX.md, skrzynka.md ani log.md bezpośrednio (wpis do log.md aplikacja dopisze sama); nową linię do INDEX.md podaj w polu "indeks" (format: - [[wiedza/slug]] — opis; pusty string, gdy plik jest datowany albo już jest w indeksie).
 Zwróć tylko JSON:
 {"zmiany":[{"typ":"nowy|dopisz|zastap","sciezka":"ścieżka względem Twojego folderu, np. wiedza/kumikata.md","tresc":"pełna treść pliku (dla dopisz: tekst dopisywany na końcu)","indeks":"","powod":"jedno zdanie po polsku"}],"commit":"krótki opis zmian po polsku"}
-Gdy nie ma nic trwałego, zwróć {"zmiany":[],"commit":""}.`;
+Gdy nie ma nic trwałego, zwróć {"zmiany":[],"commit":""}.${zr ? `
+
+W tej rozmowie dodano źródło ${zr}. To jest Ingest (CLAUDE.md, sekcja 3): zapisz co najmniej jedną notatkę w wiedza/ z najważniejszymi wnioskami ze źródła i linkiem [[${zr.replace(/\.md$/, '')}]], nawet jeśli właściciel nie wybrał jeszcze, na czym się skupić. Przeczytaj źródło całe (czytaj_notatke w częściach, parametr od). W polu "commit" opisz, czego dotyczy źródło.` : ''}`;
   let wynik;
   try { wynik = await S.json(prompt, {modelTier: 'default', cache: false, tools: narzedzia(u)}); }
   catch (e) { zajety(''); panel('Zapisz wiedzę', komunikat(e), '', [['Zamknij', zamknij, true]]); return; }
@@ -652,7 +658,7 @@ async function zastosuj(u, zmiany, opis) {
     }
     if (zmiany.length) {
       const n = new Date(), tytul = (opis || 'zapis rozmowy').split(/\s+/).join(' ').trim();
-      const wpis = `## [${dzis(n)}] ${st.zrodlo ? 'ingest' : 'rozmowa'} | ${tytul}\n- zmienione: ${zmiany.map(z => `[[${z.sciezka.replace(/\.md$/, '')}]]`).join(', ')}\n`;
+      const wpis = `## [${dzis(n)}] ${zrodloRozmowy() ? 'ingest' : 'rozmowa'} | ${tytul}\n- zmienione: ${zmiany.map(z => `[[${z.sciezka.replace(/\.md$/, '')}]]`).join(', ')}\n`;
       const lg = await rdOr(`asystenci/${u.id}/log.md`);
       await D.fs.writeFile(baza + '/log.md', (lg ? lg.replace(/\s*$/, '\n\n') : `# Dziennik — ${u.id}\n\n`) + wpis, 'utf8');
     }
@@ -705,7 +711,6 @@ async function uruchomZrodlo(u, link, plik, tytul) {
     zajety('Wysyłam źródło na GitHuba…');
     const s = await wyslijZmiany([w.plik], `${u.id}: źródło „${w.tytul}” (aplikacja)`);
     zajety('');
-    st.zrodlo = true;
     if (!s.ok) stanSync('Źródło jest na dysku, ale nie na GitHubie', true);
     const wzgl = w.plik.replace(`asystenci/${u.id}/`, '');
     await wyslij(`Dodałem źródło ${wzgl} („${w.tytul}”, ${w.znaki} znaków). Przeczytaj je narzędziem czytaj_notatke i zrób Ingest wg CLAUDE.md, sekcja 3: powiedz w kilku zdaniach, co najważniejszego wnosi i co zmienia w tym, co już wiesz, i zapytaj, na czym się skupić.`);
@@ -1129,7 +1134,7 @@ function brama(tekst, przycisk, f) {
 $('#pisz').addEventListener('submit', e => { e.preventDefault(); const t = $('#wiad').value; $('#wiad').value = ''; wyslij(t); });
 $('#wiad').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#pisz').requestSubmit(); } });
 $('#umysly').addEventListener('click', e => { const b = e.target.closest('.um'); if (b) wybierz(b.dataset.id); });
-$('#b-nowa').addEventListener('click', () => { if (!st.zajety && st.akt) { zrzucRozmowe(); st.msgs = []; st.plik = null; st.zrodlo = false; rysujRozmowe(); $('#wiad').focus(); } });
+$('#b-nowa').addEventListener('click', () => { if (!st.zajety && st.akt) { zrzucRozmowe(); st.msgs = []; st.plik = null; rysujRozmowe(); $('#wiad').focus(); } });
 $('#b-zapisz').addEventListener('click', zapiszWiedze);
 $('#b-diag').addEventListener('click', diagnostyka);
 $('#b-ust').addEventListener('click', () => ustawienia());

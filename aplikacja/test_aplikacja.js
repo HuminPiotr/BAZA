@@ -61,7 +61,9 @@ const sprawdz = (n, ok, dane) => { console.log(ok ? 'ok  ' : 'FAIL', n, ok ? '' 
       window.__wywolania.push({input, opts: {...o, tools: o.tools?.map(t => t.name)}});
       if (o.modelTier === 'quick') return {text: 'działa'};
       const t = Object.fromEntries((o.tools || []).map(x => [x.name, x]));
-      if (t.czytaj_notatke) {
+      if (t.czytaj_notatke && /Ingest/.test(input.at(-1)?.content)) {
+        window.__dlugie = [await t.czytaj_notatke.execute({sciezka: 'zrodla/dlugie.md'}), await t.czytaj_notatke.execute({sciezka: 'zrodla/dlugie.md', od: 60000})];
+      } else if (t.czytaj_notatke) {
         window.__narz.push(await t.lista_plikow.execute({sciezka: ''}));
         window.__narz.push(await t.czytaj_notatke.execute({sciezka: 'profil.md'}));
         window.__narz.push(await t.czytaj_notatke.execute({sciezka: '../planista/cele.md'}).then(() => 'PRZECIEK', e => 'zablokowane: ' + e.message));
@@ -131,6 +133,7 @@ const sprawdz = (n, ok, dane) => { console.log(ok ? 'ok  ' : 'FAIL', n, ok ? '' 
   await pg.click('#p-stopka button');
 
   // Dodaj źródło: plik z dysku → skrypt → zrodla/ → commit → prośba o Ingest.
+  fs.writeFileSync(path.join(kat, 'asystenci/trener-judo/zrodla/dlugie.md'), 'a'.repeat(59990) + 'ŚRODEK' + 'b'.repeat(10000) + 'KONIEC\n');
   await pg.click('#b-zrodlo'); await pg.waitForSelector('#panel:not([hidden]) #z-link');
   sprawdz('źródło: panel', (await pg.textContent('#p-tyt')) === 'Dodaj źródło');
   await pg.setInputFiles('#z-plik', {name: 'notatka.txt', mimeType: 'text/plain', buffer: Buffer.from('Ala ma kota. Kumikata zaczyna się od rękawa.\n')});
@@ -139,6 +142,8 @@ const sprawdz = (n, ok, dane) => { console.log(ok ? 'ok  ' : 'FAIL', n, ok ? '' 
   const plikZr = path.join(kat, `asystenci/trener-judo/zrodla/${dz0}-notatka.md`);
   sprawdz('źródło: zapisane bez zmian', fs.existsSync(plikZr) && fs.readFileSync(plikZr, 'utf8').includes('Ala ma kota. Kumikata zaczyna się od rękawa.'), fs.readdirSync(path.join(kat, 'asystenci/trener-judo/zrodla')));
   const pIn = await pg.evaluate(() => window.__wywolania.filter(w => !w.json && Array.isArray(w.input) && /Ingest/.test(w.input.at(-1).content)).at(-1).input.at(-1).content);
+  const dl = await pg.evaluate(() => window.__dlugie);
+  sprawdz('czytaj_notatke: długi plik w częściach', dl[0].length < 61000 && dl[0].includes('ŚROD') && /czytaj dalej.*od=60000/.test(dl[0]) && !dl[0].includes('KONIEC') && dl[1].includes('KONIEC') && !/ucięte/.test(dl[1]), [dl[0].slice(-120), dl[1].slice(-60)]);
   sprawdz('źródło: prośba o Ingest', pIn.includes(`zrodla/${dz0}-notatka.md`) && pIn.includes('CLAUDE.md'), pIn.slice(-400));
   await pg.waitForFunction(() => !document.querySelector('#wyslij').disabled, null, {timeout: 30000});
   const logZr = sh(`git --git-dir="${zdalne}" log -3 --name-only --format=%s main`);
@@ -151,6 +156,8 @@ const sprawdz = (n, ok, dane) => { console.log(ok ? 'ok  ' : 'FAIL', n, ok ? '' 
   await pg.click('#b-zapisz'); await pg.waitForSelector('#panel:not([hidden]) .zm');
   await pg.click('#p-stopka button:last-child');
   await pg.waitForFunction(() => document.querySelector('#p-tyt').textContent === 'Zapisane', null, {timeout: 30000});
+  const pz2 = await pg.evaluate(() => window.__wywolania.filter(w => w.json).at(-1).input);
+  sprawdz('źródło: Zapisz wiedzę wymaga notatki ze źródła', pz2.includes(`[[zrodla/${dz0}-notatka]]`) && /co najmniej jedną notatkę/.test(pz2), pz2.slice(-1200));
   const lg2 = fs.readFileSync(path.join(kat, 'asystenci/trener-judo/log.md'), 'utf8');
   sprawdz('źródło: log.md ma wpis ingest', lg2.includes(`## [${dz0}] ingest | notatka o kumikata\n`), lg2);
   await pg.click('#p-stopka button');
