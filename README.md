@@ -73,6 +73,7 @@ Sprawdzone 2026-12-20: sesja Claude Code w chmurze może pushować na `main`.
 - Walidator struktury: `python3 narzedzia/sprawdz_baze.py` (na końcu wypisuje też uwagi higienisty).
 - Higienista: `python3 narzedzia/higiena.py` — martwe linki `[[...]]`, puste pliki, notatki spoza `INDEX.md`,
   duplikaty. Uruchamia się też sam raz w tygodniu (zadanie „Higiena BAZY”, niedziela 17:48).
+- Dodaj źródło: `python3 narzedzia/dodaj_zrodlo.py <asystent> <link-albo-plik>` (YouTube, strona, PDF, .txt/.md → `zrodla/`; na Macu warto `pip3 install --user youtube-transcript-api pypdf`), test `python3 -m unittest testy/test_dodaj_zrodlo.py`.
 - Wrzuć link: `narzedzia/transkrypt_yt.js` (w przeglądarce, na stronie filmu) + `python3 narzedzia/zapisz_zrodlo.py`;
   procedura w `CLAUDE.md`, sekcja 3.
 - Aplikacja: źródło `aplikacja/index.html` (po zmianie wgraj ponownie do artefaktu `b6c1ff46-2194-4c9d-95e5-d2c77d0b389d`), test `node aplikacja/test_aplikacja.js`.

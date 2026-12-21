@@ -71,6 +71,15 @@ Nowe źródło (film, artykuł, wklejony tekst) to okazja, by poprawić to, co m
    `> Sprzeczność: [[zrodla/...]] mówi …, a [[zrodla/...]] mówi …` i powiedz o tym właścicielowi.
 5. Zaktualizuj `INDEX.md` i dopisz wpis `ingest` do `log.md` z listą wszystkich zmienionych notatek.
 
+### Dodaj źródło (YouTube, strona, PDF, plik tekstowy)
+
+Najprościej: przycisk **„Dodaj źródło”** w aplikacji BAZA (link albo plik). Poza aplikacją, na Macu:
+`python3 narzedzia/dodaj_zrodlo.py <asystent> <link-albo-ścieżka>`. Skrypt sam pobiera tekst (napisy filmu, treść
+strony, tekst PDF-u, plik .txt/.md np. z Obsidian Web Clipper) i zapisuje go bez zmian w `zrodla/`; wypisuje JSON
+z polem `plik`. Potem asystent przerabia źródło procedurą „Ingest”. Gdy skrypt zgłosi `BŁĄD:` (np. YouTube blokuje
+pobieranie, strona wymaga JavaScriptu, PDF to skan), przekaż właścicielowi jego podpowiedź. Sesja w chmurze nie
+połączy się z YouTube: wtedy „Wrzuć link” poniżej.
+
 ### Wrzuć link (film z YouTube)
 
 Gdy właściciel daje link do filmu, prowadzący rozmowę asystent (gdy nie wiadomo który — zapytaj):

@@ -46,7 +46,7 @@ def tresc_zrodla(dane: dict, pobrano: date) -> str:
         f"- Data publikacji: {dane.get('data', '')}",
         f"- Pobrano: {pobrano.isoformat()}",
         "",
-        "## Transkrypt (bez zmian)",
+        f"## {dane.get('rodzaj_tresci') or 'Transkrypt'} (bez zmian)",
         "",
     ]
     tekst = dane["tekst"]
@@ -57,7 +57,7 @@ def zapisz_zrodlo(korzen: Path, asystent: str, dane: dict, pobrano: date | None 
     if dane.get("blad"):
         raise ValueError(f"Przeglądarka zgłosiła błąd: {dane['blad']}")
     if not str(dane.get("tekst", "")).strip():
-        raise ValueError("Brak tekstu transkryptu")
+        raise ValueError("Brak tekstu źródła")
     mozg = korzen / "asystenci" / asystent
     if not mozg.is_dir() or asystent.startswith(("_", ".")):
         raise ValueError(f"Nie ma asystenta asystenci/{asystent}/")
