@@ -102,6 +102,14 @@ form#pisz{padding:12px 24px 18px}
 #d-lista .znak{flex:none;align-self:center;background:#2a1c34;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12.5px;color:var(--mut);max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #d-lista .znak.pusty{opacity:0;border-style:dashed}
 #d-lista li:hover .znak.pusty,#d-lista .znak.pusty:focus-visible{opacity:.8}
+#timer{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--acc);border-radius:12px;padding:10px 14px;margin-bottom:14px}
+#timer .t-ikona{color:var(--acc)}
+#t-zad{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#t-faza{color:var(--mut);font-size:13.5px;white-space:nowrap}
+#t-czas{font:600 22px "Inter Tight",Inter,sans-serif;font-variant-numeric:tabular-nums}
+#d-lista .start{flex:none;width:36px;height:44px;background:none;border:0;border-radius:10px;color:var(--acc);font-size:14px}
+#d-lista .start:hover{background:#2f2139}
+#d-lista .start-pusty{flex:none;width:36px}
 #m-dzis.minimum header{background:#3a1f33}
 #m-dzis.minimum #d-licznik{color:var(--ok)}
 #d-min{color:var(--ok);font-weight:600;white-space:nowrap}
@@ -177,6 +185,7 @@ form#pisz{padding:12px 24px 18px}
       <button class="btn" type="button" id="d-tray" hidden>Pokaż w pasku menu</button>
     </header>
     <div style="flex:1;overflow:auto"><div class="lista">
+      <div id="timer" hidden><span class="t-ikona">●</span><b id="t-zad"></b><span id="t-faza"></span><span id="t-czas"></span><button class="btn" type="button" id="t-pauza">Pauza</button><button class="btn" type="button" id="t-stop">Stop</button></div>
       <ul id="d-lista"></ul>
       <p id="d-info" hidden></p>
       <form id="d-form">
@@ -725,6 +734,7 @@ async function wczytajDzien(d) {
   $('#m-dzis').classList.toggle('minimum', min);
   $('#d-min').textContent = min ? 'Minimum zrobione' : '';
   $('#d-lista').innerHTML = zadania.map((z, i) => `<li class="${z.zrobione ? 'z' : ''}">
+    ${!z.zrobione && z.kolor ? `<button class="start" type="button" data-i="${i}" aria-label="Timer: ${esc(z.tekst)}">▶</button>` : '<span class="start-pusty"></span>'}
     <button class="kol" type="button" data-i="${i}" title="Waga: kliknij, by zmienić">${z.kolor || '○'}</button>
     <button class="t" type="button" data-i="${i}" aria-pressed="${z.zrobione}"><span class="k">${z.zrobione ? '✓' : ''}</span><span class="tx">${esc(z.tekst)}</span></button>
     <button class="znak obs${z.obszar ? '' : ' pusty'}" type="button" data-i="${i}" title="Obszar: kliknij, by zmienić">${esc(z.obszar || 'obszar')}</button>
@@ -778,12 +788,13 @@ async function odswiezTray() {
   const suma = sumaDnia(zadania), tytul = `${formatJednostek(suma)}/3${suma >= MINIMUM ? ' ✓' : ''}`;
   $('#dzis-licznik').textContent = zadania.length ? `${tytul} jednostki` : 'plan dnia';
   if (!trayOk) return;
-  await D.tray.set({icon: ikonaTray(), title: zegarTray?.() || tytul, toolTip: 'Jednostki pracy na dziś',
+  await D.tray.set(ostatniTray = {icon: ikonaTray(), title: tytul, toolTip: 'Jednostki pracy na dziś',
     menu: [...(zadania.length ? zadania.map((z, i) => ({label: ((z.kolor ? z.kolor + ' ' : '') + z.tekst).slice(0, 60), type: 'checkbox', checked: z.zrobione,
       click: () => edytujDzien(d, l => { l[i].zrobione = !l[i].zrobione; }).catch(console.error)})) : [{label: 'Brak planu na dziś', enabled: false}]),
       {type: 'separator'}, {label: 'Otwórz BAZA', click: () => { D.window.show(); pokazDzis(true); }}]}).catch(e => console.warn('tray', e));
+  if (zegarTray()) D.tray.set({...ostatniTray, title: zegarTray()}).catch(() => {});
 }
-let zegarTray = null;
+let zegarTray = () => null;
 async function wlaczTray(pytaj) {
   if (!D.tray) return;
   let s = await D.permissions.state('menu-bar').catch(() => 'unavailable');
@@ -823,7 +834,66 @@ addEventListener('focus', async () => {
 });
 setInterval(() => odswiezTray(), 10 * 60000);
 let startTimera = null;
-window.__bazaTest = {parsujZadanie, liniaZadania, formatJednostek};
+// ---------- Timer pomodoro ----------
+const RYTM = {'🔴': [25, 5, 25, 5, 25], '🟡': [25, 5, 25], '🟢': [25]};
+function fazaTimera(kolor, start, teraz, pauzy) {
+  const fazy = RYTM[kolor] || [25]; let t = teraz - start - pauzy;
+  for (let i = 0; i < fazy.length; i++) {
+    const ms = fazy[i] * 60e3;
+    if (t < ms) return {faza: i, praca: i % 2 === 0, zostalo: ms - t, koniec: false};
+    t -= ms;
+  }
+  return {faza: fazy.length, praca: false, zostalo: 0, koniec: true};
+}
+const czytajTimer = () => { try { return JSON.parse(ls.get('baza.timer') || 'null'); } catch { return null; } };
+const zapiszTimer = t => { try { t ? localStorage.setItem('baza.timer', JSON.stringify(t)) : localStorage.removeItem('baza.timer'); } catch {} };
+const mmss = ms => { const s = Math.ceil(ms / 1000); return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`; };
+function dzwiek() {
+  try {
+    const a = new AudioContext();
+    [0, 0.25].forEach(o => { const g = a.createGain(), os = a.createOscillator(); os.frequency.value = 880; g.gain.value = 0.15; os.connect(g).connect(a.destination); os.start(a.currentTime + o); os.stop(a.currentTime + o + 0.15); });
+  } catch {}
+}
+let ostatniTray = null;
+zegarTray = () => { const t = czytajTimer(); if (!t) return null; const f = fazaTimera(t.kolor, t.start, t.pauzaOd || Date.now(), t.pauzy); return f.koniec ? null : mmss(f.zostalo); };
+function tickTimera() {
+  const t = czytajTimer(), bar = $('#timer');
+  if (!t) { bar.hidden = true; return; }
+  const teraz = t.pauzaOd || Date.now(), f = fazaTimera(t.kolor, t.start, teraz, t.pauzy);
+  const prac = Math.ceil((RYTM[t.kolor] || [25]).length / 2);
+  bar.hidden = false;
+  $('#t-zad').textContent = t.tekst;
+  $('#t-faza').textContent = f.koniec ? 'Koniec' : f.praca ? `Praca ${f.faza / 2 + 1} z ${prac}` : 'Przerwa';
+  $('#t-czas').textContent = mmss(f.zostalo);
+  $('#t-pauza').textContent = t.pauzaOd ? 'Wznów' : 'Pauza';
+  if (f.faza !== t.ostatniaFaza) {
+    t.ostatniaFaza = f.faza; zapiszTimer(t); dzwiek();
+    if (f.koniec) { powiadom('Koniec: ' + t.tekst); koniecTimera(t); return; }
+    powiadom(f.praca ? 'Wracamy do pracy: ' + t.tekst : 'Przerwa 5 min');
+  }
+  if (trayOk && ostatniTray) D.tray.set({...ostatniTray, title: mmss(f.zostalo)}).catch(() => {});
+}
+function koniecTimera(t) {
+  panel('Odhaczyć zadanie?', t.tekst, '', [
+    ['Jeszcze nie', () => { zapiszTimer(null); tickTimera(); odswiezTray(); zamknij(); }],
+    ['Tak', () => { zapiszTimer(null); tickTimera(); zamknij(); edytujDzien(t.data, l => { const z = l.find(x => x.tekst === t.tekst); if (z) z.zrobione = true; }); }, true]]);
+}
+startTimera = async i => {
+  const z = dz.zadania[i]; if (!z || z.zrobione || !z.kolor) return;
+  const uruchom = () => { zapiszTimer({data: dz.data, tekst: z.tekst, kolor: z.kolor, start: Date.now(), pauzaOd: null, pauzy: 0, ostatniaFaza: 0}); tickTimera(); odswiezTray(); };
+  if (D?.notification && (await D.permissions.state('notifications').catch(() => '')) === 'prompt') D.permissions.request(['notifications']).catch(() => {});
+  const stary = czytajTimer();
+  if (stary) panel('Zastąpić timer?', `Teraz trwa: ${stary.tekst}`, '', [['Nie', zamknij], ['Zastąp', () => { zamknij(); uruchom(); }, true]]);
+  else uruchom();
+};
+$('#t-pauza').addEventListener('click', () => {
+  const t = czytajTimer(); if (!t) return;
+  if (t.pauzaOd) { t.pauzy += Date.now() - t.pauzaOd; t.pauzaOd = null; } else t.pauzaOd = Date.now();
+  zapiszTimer(t); tickTimera();
+});
+$('#t-stop').addEventListener('click', () => { zapiszTimer(null); tickTimera(); odswiezTray(); });
+setInterval(tickTimera, 1000); tickTimera();
+window.__bazaTest = {parsujZadanie, liniaZadania, formatJednostek, fazaTimera, tickTimera};
 
 // ---------- Start ----------
 async function start() {
