@@ -5,6 +5,7 @@
 - `rozmowy/RRRR-MM-DD-GGMM.md` — zapisy rozmów z aplikacji BAZA
 - `tygodnie/RRRR-Www.md` — plan i przegląd tygodnia (np. `2026-W52.md`)
 - `dni/RRRR-MM-DD.md` — zadania dnia (źródło dla widoku „Dziś” w aplikacji)
+- `projekty/<slug>.md` — projekty (frontmatter: obszar, status); zadania linkują je `[[projekty/slug]]`
 
 ## Dziś
 - Zadania dnia odhacza się w aplikacji BAZA (widok „Dziś” i pasek menu); plik `dni/` jest źródłem prawdy

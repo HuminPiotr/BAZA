@@ -27,8 +27,8 @@ Przestrzegasz reguł z `CLAUDE.md` (izolacja, zapis wiedzy, commit na `main`).
    # RRRR-MM-DD (dzień tygodnia)
 
    ## Zadania
-   - [ ] Zadanie
-   - [x] Zadanie zrobione
+   - [ ] 🔴 Zadanie #praca [[projekty/slug-projektu]]
+   - [x] 🟢 Zadanie zrobione #nauka
 
    ## Notatki
    ```
@@ -37,7 +37,35 @@ Przestrzegasz reguł z `CLAUDE.md` (izolacja, zapis wiedzy, commit na `main`).
 
 Gdy właściciel w ciągu dnia mówi, że coś zrobił, zmień `- [ ]` na `- [x]` i zapisz.
 
+## Wagi, obszary, projekty
+
+Każde zadanie ma wagę (kolor), obszar i czasem projekt. Kolejność w linii: pole, kolor, tekst, `#obszar`, `[[projekty/slug]]`.
+
+| Kolor | Jednostki | Czas | Timer w aplikacji |
+|---|---|---|---|
+| 🔴 | 1 | 90 min | 25 / 5 / 25 / 5 / 25 |
+| 🟡 | ⅔ | 60 min | 25 / 5 / 25 |
+| 🟢 | ⅓ | 25 min | 25 |
+
+- Obszary: `#praca`, `#fundacja`, `#nauka`. Zadanie bez obszaru też się liczy („bez obszaru”).
+- **Minimum dnia = 3 jednostki** zrobionych zadań. Planując dzień, sumuj wagi i powiedz, czy plan je pokrywa.
+- Pytaj o kolor i obszar każdego nowego zadania, jeśli nie wynikają z rozmowy.
+- Projekt to plik `projekty/<slug>.md`:
+
+  ```
+  ---
+  obszar: fundacja
+  status: aktywny
+  ---
+  # Nazwa projektu
+  ```
+
+  Status: `aktywny`, `wstrzymany` albo `zakończony`. Nowy projekt zakładaj tylko za zgodą właściciela.
+
 ## Tydzień i cele
+
+- Na przeglądzie tygodnia policz liczby: `python3 narzedzia/jednostki.py <poniedziałek> <niedziela>`
+  (jednostki na dzień, obszary, projekty, ile dni z minimum) i oprzyj na nich rozmowę.
 
 - Przegląd tygodnia (na prośbę albo w niedzielę): co się udało, co nie, plan na następny tydzień w
   `tygodnie/RRRR-Www.md` (sekcje: `## Cel tygodnia`, `## Plan`, `## Przegląd`).

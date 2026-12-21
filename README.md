@@ -39,6 +39,14 @@ przełączają dni, kliknięcie odhacza, `×` usuwa, pole „Dodaj zadanie…”
 dodaje ikonkę „B” z licznikiem i listą zadań na dziś, które można odhaczać z paska. Zmiany trafiają na `main`
 kilka sekund po ostatnim kliknięciu. Stary widżet „BAZA — dziś” jest wycofany (można go odinstalować).
 
+Zadania mają wagę: 🔴 = 1 jednostka (90 min), 🟡 = ⅔ (60 min), 🟢 = ⅓ (25 min), obszar (praca, fundacja, nauka)
+i czasem projekt (`asystenci/planista/projekty/`). Minimum dnia to 3 jednostki; po jego zrobieniu nagłówek zmienia
+kolor i przychodzi powiadomienie. Przycisk ▶ przy zadaniu uruchamia timer pomodoro (🔴 25/5/25/5/25, 🟡 25/5/25,
+🟢 25) z pauzą i czasem w pasku menu; na końcu pyta, czy odhaczyć zadanie.
+
+**Statystyki** pokazują ostatnie 30 dni (czy minimum zrobione), serię dni, 12 tygodni, podział na obszary i projekty
+(ten tydzień, miesiąc, od początku). To samo w terminalu: `python3 narzedzia/jednostki.py [od] [do]`.
+
 ## Przeglądanie mózgów w Obsidianie
 
 Sklonuj repozytorium na Maca (np. GitHub Desktop) i w Obsidianie wybierz **Open folder as vault** → folder BAZA.

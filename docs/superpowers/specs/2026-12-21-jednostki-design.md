@@ -1,6 +1,6 @@
 # Jednostki pracy, timer i projekty — projekt
 
-_Data: 2026-12-21 · Status: do akceptacji właściciela_
+_Data: 2026-12-21 · Status: zaakceptowany (2026-12-21)_
 
 ## Po co
 
