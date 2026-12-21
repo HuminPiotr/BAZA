@@ -52,10 +52,11 @@ const sprawdz = (n, ok, dane) => { console.log(ok ? 'ok  ' : 'FAIL', n, ok ? '' 
       childProcess: {exec: (c, o) => window.__exec(c, o)},
       permissions: {state: async () => 'granted', request: async () => ({}), manage: async () => {}},
       tray: {set: async o => { window.__tray = o; return true; }, remove: async () => {}},
+      notification: {show: async o => { window.__powiad.push(o.body); }},
       os: {homedir: async () => homeDir}, app: {dock: {setIcon: async () => ({written: false})}},
       window: {setOptions: async () => ({applied: 'now'})}, install: {state: async () => 'installed'}
     };
-    window.__wywolania = []; window.__narz = [];
+    window.__wywolania = []; window.__narz = []; window.__powiad = [];
     const S = async (input, o) => {
       window.__wywolania.push({input, opts: {...o, tools: o.tools?.map(t => t.name)}});
       if (o.modelTier === 'quick') return {text: 'działa'};
@@ -122,25 +123,51 @@ const sprawdz = (n, ok, dane) => { console.log(ok ? 'ok  ' : 'FAIL', n, ok ? '' 
   sprawdz('commit na main w zdalnym repo', log.startsWith('trener-judo: notatka o kumikata (aplikacja)') && log.includes('wiedza/kumikata.md') && !log.includes('planista'), log);
   await pg.click('#p-stopka button');
 
-  // Dziś: plan z pliku Planisty, odhaczanie, dodawanie, usuwanie, push, pasek menu.
+  // Dziś: plan z pliku Planisty z wagą, obszarem i projektem.
   const dzien = (() => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; })();
   const plikDnia = path.join(kat, 'asystenci/planista/dni', dzien + '.md');
-  fs.writeFileSync(plikDnia, `# ${dzien}\n\n## Zadania\n- [x] Sprzątanie\n- [ ] Vibe coding\n- [ ] Trening <b>judo</b>\n\n## Notatki\n- U rodziców.\n`);
+  const T = await pg.evaluate(() => {
+    const t = window.__bazaTest; if (!t) return null;
+    return {a: t.parsujZadanie('- [x] 🔴 Oferta #fundacja [[projekty/warsztaty-ai]]'), b: t.parsujZadanie('- [ ] Zakupy #zdrowie'),
+            c: t.parsujZadanie('- [x] Maile #praca 🟢'), f: [0, 1, 2, 7, 9].map(t.formatJednostek),
+            l: t.liniaZadania({zrobione: false, kolor: '🟡', tekst: 'Kurs', obszar: 'nauka', projekt: 'x'})};
+  });
+  sprawdz('reguły jak w jednostki.py', T && JSON.stringify(T.a) === JSON.stringify({zrobione: true, kolor: '🔴', trzecie: 3, obszar: 'fundacja', projekt: 'warsztaty-ai', tekst: 'Oferta'})
+    && T.b.trzecie === 0 && T.b.obszar === null && T.b.tekst === 'Zakupy #zdrowie' && T.c.kolor === null && T.c.obszar === 'praca'
+    && T.f.join() === '0,⅓,⅔,2⅓,3' && T.l === '- [ ] 🟡 Kurs #nauka [[projekty/x]]', T);
+  fs.writeFileSync(plikDnia, `# ${dzien}\n\n## Zadania\n- [x] 🔴 A #fundacja\n- [x] 🟢 B #nauka\n- [ ] 🟡 C #praca\n- [ ] Zakupy <b>x</b>\n\n## Notatki\n- U rodziców.\n`);
   await pg.click('#b-dzis');
   await pg.waitForSelector('#d-lista li');
-  const li = () => pg.$$eval('#d-lista li', l => l.map(x => x.className + ':' + x.querySelector('.tx').textContent));
-  sprawdz('Dziś: wczytanie', JSON.stringify(await li()) === JSON.stringify(['z:Sprzątanie', ':Vibe coding', ':Trening <b>judo</b>']) && (await pg.textContent('#d-licznik')) === '1 / 3' && (await pg.textContent('#d-tyt')) === 'Dziś', await li());
-  await pg.click('#d-lista li:nth-child(2) .t'); await pg.waitForTimeout(150);
-  await pg.click('#d-lista li:nth-child(1) .x'); await pg.waitForTimeout(150);
-  await pg.fill('#d-nowe', '  Spacer   z psem '); await pg.press('#d-nowe', 'Enter'); await pg.waitForTimeout(200);
-  sprawdz('Dziś: zmiany w widoku', JSON.stringify(await li()) === JSON.stringify(['z:Vibe coding', ':Trening <b>judo</b>', ':Spacer z psem']), await li());
-  const tekst = fs.readFileSync(plikDnia, 'utf8');
-  sprawdz('Dziś: plik', tekst.includes('- [x] Vibe coding\n- [ ] Trening <b>judo</b>\n- [ ] Spacer z psem\n') && !tekst.includes('Sprzątanie') && tekst.includes('## Notatki\n- U rodziców.'), tekst);
+  const li = () => pg.$$eval('#d-lista li', l => l.map(x => [x.className, x.querySelector('.kol').textContent, x.querySelector('.tx').textContent, x.querySelector('.obs').textContent].join('|')));
+  sprawdz('Dziś: wczytanie', JSON.stringify(await li()) === JSON.stringify(['z|🔴|A|fundacja', 'z|🟢|B|nauka', '|🟡|C|praca', '|○|Zakupy <b>x</b>|obszar']) && (await pg.textContent('#d-licznik')) === '1⅓ / 3', await li());
+  await pg.click('#d-lista li:nth-child(3) .kol'); await pg.waitForTimeout(150);
+  await pg.click('#d-lista li:nth-child(3) .obs'); await pg.waitForTimeout(150);
+  sprawdz('Dziś: kolor i obszar', fs.readFileSync(plikDnia, 'utf8').includes('- [ ] 🔴 C #fundacja\n'), fs.readFileSync(plikDnia, 'utf8'));
+  await pg.click('#d-lista li:nth-child(3) .t'); await pg.waitForTimeout(150);
+  sprawdz('Dziś: licznik', (await pg.textContent('#d-licznik')) === '2⅓ / 3' && !(await pg.$eval('#m-dzis', e => e.classList.contains('minimum'))), await pg.textContent('#d-licznik'));
+  await pg.selectOption('#d-kolor', '🔴'); await pg.selectOption('#d-obszar', 'nauka');
+  await pg.selectOption('#d-projekt', '__nowy');
+  await pg.waitForSelector('#np-nazwa');
+  await pg.fill('#np-nazwa', 'Aplikacja BAZA'); await pg.selectOption('#np-obszar', 'nauka');
+  await pg.click('#p-stopka button:last-child'); await pg.waitForTimeout(200);
+  await pg.fill('#d-nowe', '  D   '); await pg.press('#d-nowe', 'Enter'); await pg.waitForTimeout(200);
+  const pp = path.join(kat, 'asystenci/planista/projekty/aplikacja-baza.md');
+  sprawdz('Dziś: nowy projekt', fs.existsSync(pp) && /obszar: nauka/.test(fs.readFileSync(pp, 'utf8')) && /status: aktywny/.test(fs.readFileSync(pp, 'utf8')) && fs.readFileSync(pp, 'utf8').includes('# Aplikacja BAZA'), fs.existsSync(pp) && fs.readFileSync(pp, 'utf8'));
+  sprawdz('Dziś: dodanie z wagą i projektem', fs.readFileSync(plikDnia, 'utf8').includes('- [ ] 🔴 D #nauka [[projekty/aplikacja-baza]]\n') && (await pg.textContent('#d-lista li:nth-child(5) .proj')) === 'Aplikacja BAZA', fs.readFileSync(plikDnia, 'utf8'));
+  await pg.click('#d-lista li:nth-child(5) .t'); await pg.waitForTimeout(200);
   const tray = await pg.evaluate(() => window.__tray);
-  sprawdz('Dziś: pasek menu', tray?.title === '1/3' && tray.menu[0].label === 'Vibe coding' && tray.menu[0].checked === true, tray && {title: tray.title, m: tray.menu.map(m => m.label)});
+  const powiad = await pg.evaluate(() => window.__powiad);
+  sprawdz('Dziś: minimum', (await pg.textContent('#d-licznik')) === '3⅓ / 3' && await pg.$eval('#m-dzis', e => e.classList.contains('minimum')) && (await pg.textContent('#d-min')).includes('Minimum zrobione') && tray?.title === '3⅓/3 ✓' && powiad.filter(x => x.includes('Minimum')).length === 1, {t: tray?.title, powiad});
+  await pg.click('#d-lista li:nth-child(5) .t'); await pg.waitForTimeout(200);
+  await pg.click('#d-lista li:nth-child(5) .t'); await pg.waitForTimeout(200);
+  sprawdz('Dziś: powiadomienie raz', (await pg.evaluate(() => window.__powiad)).filter(x => x.includes('Minimum')).length === 1);
+  await pg.click('#d-lista li:nth-child(5) .t'); await pg.waitForTimeout(200);
+  sprawdz('Dziś: cofnięcie minimum', !(await pg.$eval('#m-dzis', e => e.classList.contains('minimum'))));
+  await pg.click('#d-lista li:nth-child(4) .x'); await pg.waitForTimeout(150);
+  sprawdz('Dziś: usuń', !fs.readFileSync(plikDnia, 'utf8').includes('Zakupy') && fs.readFileSync(plikDnia, 'utf8').includes('## Notatki\n- U rodziców.'));
   await pg.waitForTimeout(6000);
   const log2 = sh(`git --git-dir="${zdalne}" log -1 --name-only --format=%s main`);
-  sprawdz('Dziś: push', log2.startsWith(`planista: zadania dnia ${dzien} (aplikacja)`) && log2.includes(`dni/${dzien}.md`), log2);
+  sprawdz('Dziś: push', log2.startsWith(`planista: zadania dnia ${dzien} (aplikacja)`) && log2.includes(`dni/${dzien}.md`) && log2.includes('projekty/aplikacja-baza.md'), log2);
   if (process.argv[3]) await pg.screenshot({path: process.argv[3]});
   await pg.click('#d-next'); await pg.waitForTimeout(200);
   sprawdz('Dziś: jutro bez planu', (await pg.textContent('#d-tyt')) === 'Jutro' && (await pg.textContent('#d-info')) === 'Brak planu na ten dzień.', await pg.textContent('#d-info'));

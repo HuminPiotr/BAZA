@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BAZA</title>
 <meta name="claude:search" content="Aplikacja na Maca do rozmów z wyspecjalizowanymi asystentami AI, z których każdy ma własny mózg z notatek w Markdownie. Wybierasz asystenta z bocznego paska, rozmawiasz, a na koniec zatwierdzasz, co ma zapamiętać. Ciemne okno w stylu czatu z listą asystentów, podobne do aplikacji z wieloma agentami.">
-<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access", "menu-bar"]}</script>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access", "menu-bar", "notifications"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -97,6 +97,15 @@ form#pisz{padding:12px 24px 18px}
 #d-lista{list-style:none;margin:0;padding:0;display:grid;gap:2px}
 #d-lista li{display:flex;gap:4px;align-items:flex-start;border-radius:10px}
 #d-lista li:hover{background:#24162b}
+#d-lista .kol{flex:none;width:36px;height:44px;background:none;border:0;border-radius:10px;font-size:17px;color:#8f7aa8}
+#d-lista .kol:hover,#d-lista .znak:hover{background:#2f2139}
+#d-lista .znak{flex:none;align-self:center;background:#2a1c34;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12.5px;color:var(--mut);max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#d-lista .znak.pusty{opacity:0;border-style:dashed}
+#d-lista li:hover .znak.pusty,#d-lista .znak.pusty:focus-visible{opacity:.8}
+#m-dzis.minimum header{background:#3a1f33}
+#m-dzis.minimum #d-licznik{color:var(--ok)}
+#d-min{color:var(--ok);font-weight:600;white-space:nowrap}
+#d-form select{width:auto;flex:none}
 #d-lista .t{flex:1;display:flex;gap:12px;align-items:flex-start;padding:11px 8px;background:none;border:0;text-align:left;border-radius:10px;font-size:16px}
 #d-lista .k{flex:none;width:22px;height:22px;margin-top:1px;border:2px solid #8f7aa8;border-radius:7px;display:grid;place-items:center;font-size:14px;line-height:1}
 #d-lista li.z .k{background:var(--acc);border-color:var(--acc);color:var(--bg)}
@@ -105,8 +114,8 @@ form#pisz{padding:12px 24px 18px}
 #d-lista li:hover .x,#d-lista .x:focus-visible{opacity:1}
 #d-lista .x:hover{color:var(--acc)}
 #d-info{color:var(--mut);margin:8px 8px}
-#d-form{display:flex;gap:8px;margin-top:12px}
-#d-nowe{flex:1}
+#d-form{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#d-nowe{flex:1 1 200px}
 .nawig{display:flex;gap:4px}
 .nawig .btn{min-width:40px;font-size:18px;padding:4px 10px}
 #d-licznik{color:var(--acc);font:500 15px Inter,sans-serif;white-space:nowrap}
@@ -163,13 +172,18 @@ form#pisz{padding:12px 24px 18px}
     <header>
       <div class="nawig"><button class="btn" type="button" id="d-prev" aria-label="Poprzedni dzień">‹</button><button class="btn" type="button" id="d-next" aria-label="Następny dzień">›</button></div>
       <div id="d-kto" style="flex:1"><b id="d-tyt" style="display:block;font:600 17px 'Inter Tight',Inter,sans-serif">Dziś</b><small id="d-data" style="color:var(--mut);font-size:13px"></small></div>
+      <span id="d-min"></span>
       <span id="d-licznik"></span>
       <button class="btn" type="button" id="d-tray" hidden>Pokaż w pasku menu</button>
     </header>
     <div style="flex:1;overflow:auto"><div class="lista">
       <ul id="d-lista"></ul>
       <p id="d-info" hidden></p>
-      <form id="d-form"><input id="d-nowe" class="pole-tekst" placeholder="Dodaj zadanie…" autocomplete="off" aria-label="Nowe zadanie"><button class="btn glowny" type="submit">Dodaj</button></form>
+      <form id="d-form">
+        <select id="d-kolor" class="pole-tekst" aria-label="Waga"><option value="🔴">🔴 90 min</option><option value="🟡">🟡 60 min</option><option value="🟢">🟢 25 min</option><option value="">bez wagi</option></select>
+        <select id="d-obszar" class="pole-tekst" aria-label="Obszar"><option>praca</option><option>fundacja</option><option>nauka</option><option value="">bez obszaru</option></select>
+        <select id="d-projekt" class="pole-tekst" aria-label="Projekt"><option value="">bez projektu</option><option value="__nowy">Nowy projekt…</option></select>
+        <input id="d-nowe" class="pole-tekst" placeholder="Dodaj zadanie…" autocomplete="off" aria-label="Nowe zadanie"><button class="btn glowny" type="submit">Dodaj</button></form>
       <p class="etyk">Plan układasz z Planistą; tutaj odhaczasz, dodajesz i usuwasz zadania. Zmiany trafiają do <code>asystenci/planista/dni/</code> i na GitHuba kilka sekund po ostatnim kliknięciu.</p>
     </div></div>
   </main>
@@ -609,21 +623,37 @@ async function klonuj() {
 }
 
 // ---------- Dziś (plan dnia Planisty z plików dni/) ----------
-const DNI = 'asystenci/planista/dni';
+const DNI = 'asystenci/planista/dni', PROJ = 'asystenci/planista/projekty';
 const ZAD = /^- \[( |x|X)\] (.+?)\s*$/;
+const WAGI = {'🔴': 3, '🟡': 2, '🟢': 1}, KOLORY_ZAD = ['', '🟢', '🟡', '🔴'];
+const OBSZARY = ['praca', 'fundacja', 'nauka'], MINIMUM = 9;
 const DNI_TYG = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
 const zData = s => { const [r, m, d] = s.split('-').map(Number); return new Date(r, m - 1, d); };
+// Te same reguły co narzedzia/jednostki.py.
+function parsujZadanie(l) {
+  const m = l.match(ZAD); if (!m) return null;
+  let t = m[2];
+  const kolor = Object.keys(WAGI).find(k => t.startsWith(k)) || null;
+  if (kolor) t = t.slice(kolor.length);
+  const o = t.match(/(^|\s)#(praca|fundacja|nauka)(?=\s|$)/);
+  if (o) t = t.slice(0, o.index) + o[1] + t.slice(o.index + o[0].length);
+  const p = t.match(/\[\[projekty\/([^\]|#]+)\]\]/);
+  if (p) t = t.slice(0, p.index) + t.slice(p.index + p[0].length);
+  return {zrobione: m[1] !== ' ', kolor, trzecie: WAGI[kolor] || 0, obszar: o ? o[2] : null, projekt: p ? p[1].trim() : null, tekst: t.split(/\s+/).join(' ').trim()};
+}
+const liniaZadania = z => `- [${z.zrobione ? 'x' : ' '}] ` + [z.kolor, z.tekst.split(/\s+/).join(' ').trim(), z.obszar && '#' + z.obszar, z.projekt && `[[projekty/${z.projekt}]]`].filter(Boolean).join(' ');
+const formatJednostek = n => { const c = Math.floor(n / 3), r = ['', '⅓', '⅔'][n % 3]; return c ? c + r : (r || '0'); };
 function parsujDzien(t) {
   const z = []; let w = false;
   for (const l of t.split('\n')) {
     if (l.startsWith('## ')) { w = l.slice(3).trim().toLowerCase() === 'zadania'; continue; }
     if (l.startsWith('# ')) { w = false; continue; }
-    const m = w && l.match(ZAD); if (m) z.push({tekst: m[2], zrobione: m[1] !== ' '});
+    const x = w && parsujZadanie(l); if (x) z.push(x);
   }
   return z;
 }
 function wstawZadania(t, zad) {
-  const nowe = zad.filter(z => z.tekst.trim()).map(z => `- [${z.zrobione ? 'x' : ' '}] ${z.tekst.split(/\s+/).join(' ').trim()}`);
+  const nowe = zad.filter(z => z.tekst.trim()).map(liniaZadania);
   const wyn = []; let w = false, jest = false;
   for (const l of t.replace(/\n$/, '').split('\n')) {
     if (l.startsWith('## ') || l.startsWith('# ')) { w = l.startsWith('## ') && l.slice(3).trim().toLowerCase() === 'zadania'; wyn.push(l); if (w) { wyn.push(...nowe); jest = true; } continue; }
@@ -633,6 +663,29 @@ function wstawZadania(t, zad) {
   if (!jest) { if (wyn.length && wyn.at(-1).trim()) wyn.push(''); wyn.push('## Zadania', ...nowe); }
   return wyn.join('\n') + '\n';
 }
+const sumaDnia = zad => zad.reduce((s, z) => s + (z.zrobione ? z.trzecie : 0), 0);
+// Projekty: asystenci/planista/projekty/<slug>.md z frontmatterem obszar i status.
+let projekty = [];
+async function czytajProjekty() {
+  const w = await D.fs.readdir(ROOT() + '/' + PROJ).catch(() => []);
+  const lista = [];
+  for (const e of w) {
+    if (!e.isFile || !e.name.endsWith('.md')) continue;
+    const t = await rdOr(`${PROJ}/${e.name}`), fm = frontmatter(t);
+    lista.push({slug: e.name.slice(0, -3), tytul: (t.match(/^#\s+(.+)$/m) || [])[1] || e.name.slice(0, -3), obszar: OBSZARY.includes(fm.obszar) ? fm.obszar : null, status: fm.status || 'aktywny'});
+  }
+  return (projekty = lista.sort((a, b) => a.tytul.localeCompare(b.tytul, 'pl')));
+}
+const slugify = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'projekt';
+async function nowyProjekt(tytul, obszar) {
+  let slug = slugify(tytul), n = 2;
+  while (await D.fs.exists(`${ROOT()}/${PROJ}/${slug}.md`)) slug = `${slugify(tytul)}-${n++}`;
+  await D.fs.mkdir(ROOT() + '/' + PROJ, {recursive: true});
+  await D.fs.writeFile(`${ROOT()}/${PROJ}/${slug}.md`, `---\nobszar: ${obszar}\nstatus: aktywny\n---\n# ${tytul.split(/\s+/).join(' ').trim()}\n`, 'utf8');
+  await czytajProjekty(); rysujWyborProjektu();
+  return slug;
+}
+const nazwaProjektu = s => projekty.find(p => p.slug === s)?.tytul || s;
 const dz = {data: dzis(), zadania: [], jest: false};
 async function czytajDzien(d) { const t = await rd(`${DNI}/${d}.md`).catch(() => null); return {t, zadania: t == null ? [] : parsujDzien(t)}; }
 async function edytujDzien(d, f) {
@@ -643,12 +696,23 @@ async function edytujDzien(d, f) {
   await D.fs.mkdir(ROOT() + '/' + DNI, {recursive: true});
   await D.fs.writeFile(`${ROOT()}/${DNI}/${d}.md`, wstawZadania(baza, zad), 'utf8');
   if (d === dz.data) await wczytajDzien(d); else odswiezTray();
+  sprawdzMinimum(d, sumaDnia(zad));
   planujPush(d);
+}
+function sprawdzMinimum(d, suma) {
+  if (suma < MINIMUM || d !== dzis() || ls.get('baza.minimum.' + d)) return;
+  ls.set('baza.minimum.' + d, '1');
+  powiadom('Minimum zrobione: ' + formatJednostek(suma) + ' jednostki dziś.');
+}
+async function powiadom(tekst) {
+  if (!D?.notification) return;
+  if ((await D.permissions.state('notifications').catch(() => 'unavailable')) !== 'granted') return;
+  D.notification.show({body: tekst}).catch(console.warn);
 }
 let timerPush = null;
 function planujPush(d) {
   clearTimeout(timerPush); stanSync('Zmiany czekają na wysłanie…');
-  timerPush = setTimeout(async () => { timerPush = null; await wyslijZmiany([DNI], `planista: zadania dnia ${d} (aplikacja)`); }, 4000);
+  timerPush = setTimeout(async () => { timerPush = null; await wyslijZmiany(['asystenci/planista'], `planista: zadania dnia ${d} (aplikacja)`); }, 4000);
 }
 async function wczytajDzien(d) {
   const {t, zadania} = await czytajDzien(d);
@@ -656,20 +720,52 @@ async function wczytajDzien(d) {
   const roz = Math.round((zData(d) - zData(dzis())) / 864e5);
   $('#d-tyt').textContent = ({0: 'Dziś', 1: 'Jutro', '-1': 'Wczoraj'})[roz] || DNI_TYG[zData(d).getDay()].replace(/^./, c => c.toUpperCase());
   $('#d-data').textContent = zData(d).toLocaleDateString('pl-PL', {weekday: 'long', day: 'numeric', month: 'long'});
-  const zr = zadania.filter(z => z.zrobione).length;
-  $('#d-licznik').textContent = zadania.length ? `${zr} / ${zadania.length}` : '';
-  $('#d-lista').innerHTML = zadania.map((z, i) => `<li class="${z.zrobione ? 'z' : ''}"><button class="t" type="button" data-i="${i}" aria-pressed="${z.zrobione}"><span class="k">${z.zrobione ? '✓' : ''}</span><span class="tx">${esc(z.tekst)}</span></button><button class="x" type="button" data-x="${i}" aria-label="Usuń: ${esc(z.tekst)}">×</button></li>`).join('');
+  const suma = sumaDnia(zadania), min = suma >= MINIMUM;
+  $('#d-licznik').textContent = `${formatJednostek(suma)} / 3`;
+  $('#m-dzis').classList.toggle('minimum', min);
+  $('#d-min').textContent = min ? 'Minimum zrobione' : '';
+  $('#d-lista').innerHTML = zadania.map((z, i) => `<li class="${z.zrobione ? 'z' : ''}">
+    <button class="kol" type="button" data-i="${i}" title="Waga: kliknij, by zmienić">${z.kolor || '○'}</button>
+    <button class="t" type="button" data-i="${i}" aria-pressed="${z.zrobione}"><span class="k">${z.zrobione ? '✓' : ''}</span><span class="tx">${esc(z.tekst)}</span></button>
+    <button class="znak obs${z.obszar ? '' : ' pusty'}" type="button" data-i="${i}" title="Obszar: kliknij, by zmienić">${esc(z.obszar || 'obszar')}</button>
+    <button class="znak proj${z.projekt ? '' : ' pusty'}" type="button" data-i="${i}" title="Projekt">${esc(z.projekt ? nazwaProjektu(z.projekt) : 'projekt')}</button>
+    <button class="x" type="button" data-x="${i}" aria-label="Usuń: ${esc(z.tekst)}">×</button></li>`).join('');
   const info = $('#d-info');
   info.hidden = !!zadania.length;
   info.textContent = !dz.jest ? (roz === 0 ? 'Brak planu na dziś. Porozmawiaj z Planistą albo dodaj zadanie.' : 'Brak planu na ten dzień.') : 'Brak zadań na ten dzień.';
   odswiezTray();
 }
+function rysujWyborProjektu() {
+  const s = $('#d-projekt'), v = s.value;
+  s.innerHTML = '<option value="">bez projektu</option>' + projekty.filter(p => p.status !== 'zakończony')
+    .map(p => `<option value="${esc(p.slug)}">${esc(p.tytul)}</option>`).join('') + '<option value="__nowy">Nowy projekt…</option>';
+  s.value = [...s.options].some(o => o.value === v) && v !== '__nowy' ? v : '';
+}
+// Panel wyboru projektu dla zadania albo formularza (cel: indeks zadania albo null = formularz).
+function panelProjektu(cel) {
+  const aktywne = projekty.filter(p => p.status !== 'zakończony');
+  panel(cel == null ? 'Nowy projekt' : 'Projekt zadania', cel == null ? 'Projekt należy do jednego obszaru.' : 'Wybierz projekt albo załóż nowy.',
+    (cel == null ? '' : `<div style="display:grid;gap:6px;margin-bottom:14px">${aktywne.map(p => `<button class="btn" type="button" data-slug="${esc(p.slug)}" style="text-align:left">${esc(p.tytul)} <small style="color:var(--dim)">${esc(p.obszar || '')}</small></button>`).join('')}<button class="btn" type="button" data-slug="" style="text-align:left">Bez projektu</button></div><div class="etyk">Nowy projekt</div>`) +
+    `<input id="np-nazwa" class="pole-tekst" placeholder="Nazwa projektu" autocomplete="off" aria-label="Nazwa projektu">
+     <select id="np-obszar" class="pole-tekst" style="margin-top:8px" aria-label="Obszar projektu">${OBSZARY.map(o => `<option>${o}</option>`).join('')}</select>`,
+    [['Anuluj', () => { if (cel == null) $('#d-projekt').value = ''; zamknij(); }], ['Utwórz projekt', async () => {
+      const n = $('#np-nazwa').value.trim(); if (!n) { $('#np-nazwa').focus(); return; }
+      const ob = $('#np-obszar').value, slug = await nowyProjekt(n, ob); zamknij();
+      if (cel == null) { $('#d-projekt').value = slug; $('#d-obszar').value = ob; }
+      else edytujDzien(dz.data, l => { if (l[cel]) { l[cel].projekt = slug; l[cel].obszar = ob; } });
+    }, true]]);
+  $('#p-srodek').querySelectorAll('[data-slug]').forEach(b => b.addEventListener('click', () => {
+    const slug = b.dataset.slug, ob = projekty.find(p => p.slug === slug)?.obszar; zamknij();
+    edytujDzien(dz.data, l => { if (l[cel]) { l[cel].projekt = slug || null; if (ob) l[cel].obszar = ob; } });
+  }));
+  setTimeout(() => $('#np-nazwa')?.focus(), 0);
+}
 function pokazDzis(tak) {
   st.dzis = tak; $('main:not(#m-dzis)').hidden = tak; $('#m-dzis').hidden = !tak;
   $('#b-dzis').setAttribute('aria-current', String(tak)); rysujUmysly();
-  if (tak) wczytajDzien(dz.data);
+  if (tak) czytajProjekty().then(() => { rysujWyborProjektu(); return wczytajDzien(dz.data); });
 }
-// Pasek menu: zadania na dziś, odhaczane jednym kliknięciem.
+// Pasek menu i licznik w lewym pasku: jednostki na dziś.
 let trayOk = false;
 function ikonaTray() {
   const c = document.createElement('canvas'); c.width = c.height = 36; const x = c.getContext('2d');
@@ -677,31 +773,48 @@ function ikonaTray() {
   return c.toDataURL('image/png');
 }
 async function odswiezTray() {
-  if (!trayOk) return;
+  if (!D?.fs) return;
   const d = dzis(), {zadania} = await czytajDzien(d);
-  const zr = zadania.filter(z => z.zrobione).length;
-  $('#dzis-licznik').textContent = zadania.length ? `${zr} / ${zadania.length} na dziś` : 'plan dnia';
-  await D.tray.set({icon: ikonaTray(), title: zadania.length ? `${zr}/${zadania.length}` : '', toolTip: 'Zadania na dziś',
-    menu: [...(zadania.length ? zadania.map((z, i) => ({label: z.tekst.length > 60 ? z.tekst.slice(0, 59) + '…' : z.tekst, type: 'checkbox', checked: z.zrobione,
+  const suma = sumaDnia(zadania), tytul = `${formatJednostek(suma)}/3${suma >= MINIMUM ? ' ✓' : ''}`;
+  $('#dzis-licznik').textContent = zadania.length ? `${tytul} jednostki` : 'plan dnia';
+  if (!trayOk) return;
+  await D.tray.set({icon: ikonaTray(), title: zegarTray?.() || tytul, toolTip: 'Jednostki pracy na dziś',
+    menu: [...(zadania.length ? zadania.map((z, i) => ({label: ((z.kolor ? z.kolor + ' ' : '') + z.tekst).slice(0, 60), type: 'checkbox', checked: z.zrobione,
       click: () => edytujDzien(d, l => { l[i].zrobione = !l[i].zrobione; }).catch(console.error)})) : [{label: 'Brak planu na dziś', enabled: false}]),
       {type: 'separator'}, {label: 'Otwórz BAZA', click: () => { D.window.show(); pokazDzis(true); }}]}).catch(e => console.warn('tray', e));
 }
+let zegarTray = null;
 async function wlaczTray(pytaj) {
   if (!D.tray) return;
   let s = await D.permissions.state('menu-bar').catch(() => 'unavailable');
-  if (s === 'prompt' && pytaj) s = (await D.permissions.request(['menu-bar']).catch(() => ({})))['menu-bar'];
+  if (s === 'prompt' && pytaj) s = (await D.permissions.request(['menu-bar', 'notifications']).catch(() => ({})))['menu-bar'];
   trayOk = s === 'granted'; $('#d-tray').hidden = trayOk || s === 'unavailable';
-  if (trayOk) odswiezTray();
+  odswiezTray();
 }
 $('#b-dzis').addEventListener('click', () => { dz.data = dzis(); pokazDzis(true); });
 $('#d-prev').addEventListener('click', () => { const d = zData(dz.data); d.setDate(d.getDate() - 1); wczytajDzien(dzis(d)); });
 $('#d-next').addEventListener('click', () => { const d = zData(dz.data); d.setDate(d.getDate() + 1); wczytajDzien(dzis(d)); });
 $('#d-lista').addEventListener('click', e => {
-  const t = e.target.closest('.t'), x = e.target.closest('.x');
-  if (t) edytujDzien(dz.data, l => { const z = l[+t.dataset.i]; if (z) z.zrobione = !z.zrobione; });
-  if (x) edytujDzien(dz.data, l => { l.splice(+x.dataset.x, 1); });
+  const b = e.target.closest('button'); if (!b) return;
+  const i = +(b.dataset.i ?? b.dataset.x);
+  if (b.classList.contains('t')) edytujDzien(dz.data, l => { if (l[i]) l[i].zrobione = !l[i].zrobione; });
+  else if (b.classList.contains('kol')) edytujDzien(dz.data, l => { if (!l[i]) return; const k = KOLORY_ZAD[(KOLORY_ZAD.indexOf(l[i].kolor || '') + 1) % 4] || null; l[i].kolor = k; l[i].trzecie = WAGI[k] || 0; });
+  else if (b.classList.contains('obs')) edytujDzien(dz.data, l => { if (!l[i]) return; const o = [null, ...OBSZARY]; l[i].obszar = o[(o.indexOf(l[i].obszar) + 1) % o.length]; });
+  else if (b.classList.contains('proj')) panelProjektu(i);
+  else if (b.classList.contains('x')) edytujDzien(dz.data, l => { l.splice(i, 1); });
+  else if (b.classList.contains('start')) startTimera?.(i);
 });
-$('#d-form').addEventListener('submit', e => { e.preventDefault(); const v = $('#d-nowe').value.split(/\s+/).join(' ').trim(); if (!v) return; $('#d-nowe').value = ''; edytujDzien(dz.data, l => { l.push({tekst: v, zrobione: false}); }); });
+$('#d-projekt').addEventListener('change', e => {
+  if (e.target.value === '__nowy') return panelProjektu(null);
+  const ob = projekty.find(p => p.slug === e.target.value)?.obszar; if (ob) $('#d-obszar').value = ob;
+});
+$('#d-form').addEventListener('submit', e => {
+  e.preventDefault(); const v = $('#d-nowe').value.split(/\s+/).join(' ').trim(); if (!v) return; $('#d-nowe').value = '';
+  const kolor = $('#d-kolor').value || null, obszar = $('#d-obszar').value || null, projekt = $('#d-projekt').value || null;
+  ls.set('baza.kolor', kolor || ''); ls.set('baza.obszar', obszar || '');
+  edytujDzien(dz.data, l => { l.push({zrobione: false, kolor, trzecie: WAGI[kolor] || 0, tekst: v, obszar, projekt}); });
+});
+$('#d-kolor').value = ls.get('baza.kolor') ?? '🔴'; $('#d-obszar').value = ls.get('baza.obszar') ?? 'praca';
 $('#d-tray').addEventListener('click', () => wlaczTray(true));
 let ostatniPull = Date.now();
 addEventListener('focus', async () => {
@@ -709,6 +822,8 @@ addEventListener('focus', async () => {
   ostatniPull = Date.now(); await pobierzZmiany(); if (st.dzis) wczytajDzien(dz.data); else odswiezTray();
 });
 setInterval(() => odswiezTray(), 10 * 60000);
+let startTimera = null;
+window.__bazaTest = {parsujZadanie, liniaZadania, formatJednostek};
 
 // ---------- Start ----------
 async function start() {
