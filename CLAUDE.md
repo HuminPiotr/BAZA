@@ -17,6 +17,8 @@ Rozmawiamy po polsku. Strefa czasowa: Europe/Warsaw. Pliki dzienne nazywamy `RRR
   <treść>
   ```
 
+- Wyjątek: każdy asystent może czytać `wspolne/o-mnie.md` (wspólny profil właściciela). Zmienia się go tylko na
+  wyraźne polecenie właściciela.
 - Asystent na starcie rozmowy czyta swoją `skrzynka.md`; po przetworzeniu wpisu dopisuje pod nim `✓ przeczytane`.
 - Gdy nie wiadomo, który asystent ma prowadzić rozmowę, zapytaj właściciela.
 
@@ -27,9 +29,14 @@ Rozmawiamy po polsku. Strefa czasowa: Europe/Warsaw. Pliki dzienne nazywamy `RRR
   i zaktualizuj `INDEX.md`:
   - notatki z `wiedza/` i pojedyncze pliki (np. `cele.md`, `profil.md`) mają w nim po jednej linii:
     `[[ścieżka]]` — krótki opis;
-  - pliki datowane (`dni/`, `tygodnie/`, `treningi/`, `wydania/`, `zrodla/`) są opisane w `INDEX.md` jednym
+  - pliki datowane (`dni/`, `tygodnie/`, `treningi/`, `wydania/`, `zrodla/`, `rozmowy/`) są opisane w `INDEX.md` jednym
     wzorcem folderu — **nie** dopisuj linii dla każdego dnia, treningu czy wydania.
 - Notatki piszemy krótko, jedna myśl na plik, z linkami `[[...]]` (działają w Obsidianie).
+
+## 2a. Aplikacja BAZA
+
+Rozmowy można prowadzić też w aplikacji BAZA na Macu (`aplikacja/`). Aplikacja zapisuje rozmowę w
+`asystenci/<nazwa>/rozmowy/RRRR-MM-DD-GGMM.md`, a wiedzę po zatwierdzeniu przez właściciela, i sama robi zapis z sekcji 4.
 
 ## 3. Surowe i przetworzone osobno
 

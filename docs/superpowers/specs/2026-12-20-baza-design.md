@@ -27,7 +27,7 @@ Wizja długoterminowa: BAZA ma wyrosnąć na potężne narzędzie wspierające w
 - Wszystko w ramach subskrypcji Claude.
 
 **Nie-cele (na teraz)**
-- Własna aplikacja z interfejsem czatu i przełącznikiem asystentów.
+- ~~Własna aplikacja z interfejsem czatu i przełącznikiem asystentów.~~ Zniesione 2026-12-21: zob. `2026-12-21-baza-aplikacja.md`.
 - Automatyczna wymiana informacji między asystentami.
 - Wielu użytkowników.
 - Generator filmów i game developer: przewidziani w strukturze, ale budowani później.

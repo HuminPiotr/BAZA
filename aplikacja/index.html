@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BAZA</title>
+<meta name="claude:search" content="Aplikacja na Maca do rozmów z wyspecjalizowanymi asystentami AI, z których każdy ma własny mózg z notatek w Markdownie. Wybierasz asystenta z bocznego paska, rozmawiasz, a na koniec zatwierdzasz, co ma zapamiętać. Ciemne okno w stylu czatu z listą asystentów, podobne do aplikacji z wieloma agentami.">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--pane:#21152a;--card:#2a1c34;--ink:#fff;--mut:#b9a8c9;--dim:#7d6a8d;--acc:#ff8fa3;--line:#3a2a44;--ok:#8fe3b0;--err:#ff8f8f}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif;overflow:hidden}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+a{color:var(--acc)}
+#app{display:grid;grid-template-columns:232px minmax(0,1fr);height:100%}
+#app[hidden],#brama[hidden],#panel[hidden],[hidden]{display:none!important}
+aside{background:var(--pane);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:44px 12px 12px;app-region:drag}
+aside>*{app-region:no-drag}
+.marka{font:600 26px/1 "Inter Tight",Inter,sans-serif;letter-spacing:.02em;padding:0 8px 16px;app-region:drag}
+.marka span{color:var(--acc)}
+.etyk{color:var(--dim);font-size:12.5px;padding:8px 8px 6px}
+#umysly{display:grid;gap:2px;overflow:auto;flex:1;align-content:start}
+.um{display:flex;gap:10px;align-items:center;width:100%;padding:8px;border:0;background:none;border-radius:10px;text-align:left}
+.um:hover{background:#2c1d37}
+.um[aria-current=true]{background:#38243f}
+.av{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font:600 15px "Inter Tight",Inter,sans-serif;color:#1a0f1f}
+.um b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.um small{display:block;color:var(--dim);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dol{display:grid;gap:4px;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
+.dol button{background:none;border:0;border-radius:8px;padding:8px;text-align:left;color:var(--mut)}
+.dol button:hover{background:#2c1d37;color:var(--ink)}
+main{display:flex;flex-direction:column;height:100%}
+header{display:flex;align-items:center;gap:12px;padding:14px 24px;border-bottom:1px solid var(--line);min-height:68px;app-region:drag}
+header>*{app-region:no-drag}
+header .av{width:40px;height:40px;font-size:18px}
+#kto{flex:1}
+#kto b{display:block;font:600 17px "Inter Tight",Inter,sans-serif}
+#kto small{display:block;color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sync{color:var(--dim);font-size:12.5px;white-space:nowrap}
+#sync.blad{color:var(--err)}
+.btn{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 12px;min-height:38px;white-space:nowrap}
+.btn:hover{border-color:var(--dim)}
+.btn.glowny{background:var(--acc);border-color:var(--acc);color:#1a0f1f;font-weight:600}
+.btn:disabled{opacity:.5;cursor:default}
+#rozmowa{flex:1;overflow:auto;padding:24px}
+.wiad{max-width:760px;margin:0 auto 18px}
+.wiad .kto{font-size:12.5px;color:var(--dim);margin-bottom:4px}
+.wiad.ty .tresc{background:var(--card);border-radius:12px;padding:10px 14px;white-space:pre-wrap}
+.wiad.on .tresc{padding:0 2px}
+.tresc p{margin:0 0 10px}.tresc p:last-child{margin-bottom:0}
+.tresc ul,.tresc ol{margin:0 0 10px;padding-left:22px}
+.tresc h3,.tresc h4{font:600 16px "Inter Tight",Inter,sans-serif;margin:14px 0 6px}
+.tresc code{background:#2f2139;border-radius:5px;padding:1px 5px;font-size:13.5px}
+.tresc pre{background:#2f2139;border-radius:10px;padding:10px 12px;overflow:auto}
+.tresc pre code{background:none;padding:0}
+.wl{color:var(--acc)}
+.zrodla{margin-top:8px;font-size:13px;color:var(--mut)}
+.zrodla a{display:block}
+.blad{color:var(--err)}
+.myslenie{color:var(--dim);font-style:italic}
+.pusto{max-width:520px;margin:12vh auto 0;text-align:center;color:var(--mut)}
+.pusto .av{width:88px;height:88px;font-size:40px;border-radius:22px;margin:0 auto 14px}
+.pusto h2{font:600 26px/1.1 "Inter Tight",Inter,sans-serif;color:var(--ink);margin:0 0 6px}
+form#pisz{padding:12px 24px 18px}
+.pole{max-width:760px;margin:0 auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.pole:focus-within{border-color:var(--dim)}
+#wiad{width:100%;background:none;border:0;resize:none;min-height:48px;max-height:220px;font-size:16px;outline:none}
+#wiad::placeholder{color:var(--dim)}
+.pasek{display:flex;align-items:center;gap:10px;margin-top:6px}
+.pasek label{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:13px;cursor:pointer;min-height:36px}
+.pasek .lewo{flex:1;color:var(--dim);font-size:12.5px}
+#panel{position:fixed;inset:0;background:#0d070fcc;display:grid;place-items:center;padding:24px;z-index:5}
+.okno{background:var(--pane);border:1px solid var(--line);border-radius:16px;width:min(720px,100%);max-height:88vh;display:flex;flex-direction:column}
+.okno h2{font:600 20px "Inter Tight",Inter,sans-serif;margin:0;padding:18px 20px 6px}
+.okno .opis{color:var(--mut);padding:0 20px 10px;margin:0}
+.okno .srodek{overflow:auto;padding:4px 20px 12px}
+.okno .stopka{display:flex;gap:8px;justify-content:flex-end;padding:12px 20px 18px;border-top:1px solid var(--line)}
+.test{display:grid;grid-template-columns:22px minmax(0,1fr);gap:4px 8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.test .ik{font-weight:600}
+.test .ik.ok{color:var(--ok)}.test .ik.nie{color:var(--err)}.test .ik.czeka{color:var(--dim)}
+.test small{grid-column:2;color:var(--mut);white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px}
+.zm{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.zm label{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.zm input{margin-top:4px;width:18px;height:18px;flex:none}
+.zm code{font-size:13px;color:var(--acc)}
+.zm .powod{color:var(--mut);font-size:13px}
+.zm details{margin-top:6px}
+.zm summary{color:var(--dim);font-size:13px;cursor:pointer}
+.zm pre{white-space:pre-wrap;background:#2f2139;border-radius:8px;padding:8px 10px;font-size:13px;margin:6px 0 0;max-height:240px;overflow:auto}
+.pole-tekst{width:100%;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:9px 12px;font-size:16px}
+#brama{height:100%;display:grid;place-items:center;text-align:center;padding:24px}
+#brama h1{font:600 44px/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 10px}
+#brama h1 span{color:var(--acc)}
+#brama p{color:var(--mut);max-width:460px;margin:0 auto 16px}
+@media (max-width:700px){#app{grid-template-columns:minmax(0,1fr)}aside{display:none}}
+@media (prefers-reduced-motion:no-preference){.um,.btn{transition:background .15s,border-color .15s}}
+</style>
+</head>
+<body>
+<div id="brama">
+  <div>
+    <h1>BAZA<span>.</span></h1>
+    <p id="brama-tekst">Ładuję…</p>
+    <button class="btn glowny" id="brama-btn" type="button" hidden></button>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <aside>
+    <div class="marka">BAZA<span>.</span></div>
+    <div class="etyk">Umysły</div>
+    <nav id="umysly" aria-label="Umysły"></nav>
+    <div class="dol">
+      <button type="button" id="b-sync">Synchronizuj z GitHubem</button>
+      <button type="button" id="b-diag">Diagnostyka</button>
+      <button type="button" id="b-ust">Ustawienia</button>
+    </div>
+  </aside>
+  <main>
+    <header>
+      <div class="av" id="h-av"></div>
+      <div id="kto"><b id="h-nazwa"></b><small id="h-opis"></small></div>
+      <span id="sync"></span>
+      <button class="btn" type="button" id="b-nowa">Nowa rozmowa</button>
+      <button class="btn glowny" type="button" id="b-zapisz">Zapisz wiedzę</button>
+    </header>
+    <section id="rozmowa" aria-live="polite"></section>
+    <form id="pisz">
+      <div class="pole">
+        <textarea id="wiad" rows="2" placeholder="Napisz do umysłu… (@nazwa przełącza umysł, Enter wysyła)"></textarea>
+        <div class="pasek">
+          <span class="lewo" id="stan"></span>
+          <label><input type="checkbox" id="siec"> Szukaj w sieci</label>
+          <button class="btn glowny" type="submit" id="wyslij">Wyślij</button>
+        </div>
+      </div>
+    </form>
+  </main>
+</div>
+
+<div id="panel" hidden role="dialog" aria-modal="true" aria-labelledby="p-tyt">
+  <div class="okno">
+    <h2 id="p-tyt"></h2>
+    <p class="opis" id="p-opis"></p>
+    <div class="srodek" id="p-srodek"></div>
+    <div class="stopka" id="p-stopka"></div>
+  </div>
+</div>
+
+<script type="module">
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const q = s => "'" + String(s).replace(/'/g, "'\\''") + "'";
+const pad = n => String(n).padStart(2, '0');
+const dzis = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const godz = (d = new Date()) => `${pad(d.getHours())}${pad(d.getMinutes())}`;
+const ls = {get: k => { try { return localStorage.getItem(k); } catch { return null; } },
+            set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }};
+const KOLORY = ['#ff8fa3', '#ffc46b', '#8fe3b0', '#8fc8ff', '#c9a7ff', '#ffb08f', '#7fe0d8'];
+const kolor = s => KOLORY[[...s].reduce((a, c) => a + c.charCodeAt(0), 0) % KOLORY.length];
+const REPO = 'https://github.com/HuminPiotr/BAZA.git';
+const DOMYSLNY = '~/Desktop/BAZA v2';
+
+let D = null, S = null, HOME = '';
+const st = {katalog: ls.get('baza.katalog') || DOMYSLNY, umysly: [], akt: null, ctx: '', msgs: [], plik: null, zajety: false};
+const ROOT = () => st.katalog.startsWith('~/') ? HOME + st.katalog.slice(1) : st.katalog;
+const rd = p => D.fs.readFile(ROOT() + '/' + p, 'utf8');
+const rdOr = p => rd(p).catch(() => '');
+
+// ---------- Markdown (najpierw escapowanie, potem tylko nasze znaczniki) ----------
+function inline(t) {
+  return t
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/(^|[\s(])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>')
+    .replace(/\[\[([^\]]+)\]\]/g, '<span class="wl">[[$1]]</span>')
+    .replace(/\[([^\]]+)\]\((https:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+}
+function md(src) {
+  const out = []; const linie = esc(src).split('\n'); let lista = null, para = [], kod = null;
+  const zamknij = () => { if (para.length) out.push('<p>' + inline(para.join('<br>')) + '</p>'); para = [];
+                          if (lista) out.push(`</${lista}>`); lista = null; };
+  for (const l of linie) {
+    if (kod !== null) { if (/^```/.test(l)) { out.push('<pre><code>' + kod.join('\n') + '</code></pre>'); kod = null; } else kod.push(l); continue; }
+    if (/^```/.test(l)) { zamknij(); kod = []; continue; }
+    let m;
+    if ((m = l.match(/^#{1,6}\s+(.*)/))) { zamknij(); out.push('<h3>' + inline(m[1]) + '</h3>'); continue; }
+    if ((m = l.match(/^\s*[-*]\s+(.*)/)) || (m = l.match(/^\s*\d+[.)]\s+(.*)/))) {
+      const typ = /^\s*\d/.test(l) ? 'ol' : 'ul';
+      if (para.length) { out.push('<p>' + inline(para.join('<br>')) + '</p>'); para = []; }
+      if (lista !== typ) { if (lista) out.push(`</${lista}>`); out.push(`<${typ}>`); lista = typ; }
+      out.push('<li>' + inline(m[1]) + '</li>'); continue;
+    }
+    if (!l.trim()) { zamknij(); continue; }
+    if (lista) { out.push(`</${lista}>`); lista = null; }
+    para.push(l);
+  }
+  if (kod !== null) out.push('<pre><code>' + kod.join('\n') + '</code></pre>');
+  zamknij();
+  return out.join('');
+}
+
+// ---------- Powłoka i git ----------
+async function sh(cmd, opts = {}) {
+  const r = await D.childProcess.exec(`export PATH="/opt/homebrew/bin:/usr/local/bin:$HOME/.local/bin:$PATH"; ${cmd}`, {timeout: opts.timeout || 90000});
+  return {...r, out: ((r.stdout || '') + (r.stderr || '')).trim()};
+}
+const git = (args, opts) => sh(`cd ${q(ROOT())} && git ${args}`, opts);
+function stanSync(t, blad = false) { const e = $('#sync'); e.textContent = t; e.classList.toggle('blad', blad); }
+
+async function pobierzZmiany() {
+  stanSync('Pobieram zmiany…');
+  const r = await git('pull --rebase --autostash origin main').catch(e => ({code: 1, out: e.message}));
+  if (r.code === 0) { stanSync('Aktualne · ' + new Date().toLocaleTimeString('pl-PL', {hour: '2-digit', minute: '2-digit'})); return true; }
+  stanSync('Nie pobrano zmian', true); console.warn(r.out); return false;
+}
+
+// Zapis wg CLAUDE.md, sekcja 4: walidator, commit tylko folderu umysłu, pull --rebase, push HEAD:main, do 3 prób.
+async function wyslijZmiany(sciezki, opis) {
+  stanSync('Zapisuję…');
+  const py = await sh(`cd ${q(ROOT())} && python3 narzedzia/sprawdz_baze.py`).catch(e => ({code: 1, out: e.message}));
+  if (py.code !== 0 && /BŁĄD/.test(py.out)) { stanSync('Walidator zgłosił błędy', true); return {ok: false, info: py.out}; }
+  await git('add -A -- ' + sciezki.map(q).join(' '));
+  const c = await git(`commit -m ${q(opis)}`);
+  if (c.code !== 0 && !/nothing to commit|nic do/.test(c.out)) { stanSync('Commit nieudany', true); return {ok: false, info: c.out}; }
+  for (let i = 0; i < 3; i++) {
+    const p = await git('pull --rebase --autostash origin main');
+    if (p.code !== 0) {
+      await git('rebase --abort');
+      stanSync('Konflikt z GitHubem', true);
+      return {ok: false, info: 'Konflikt przy łączeniu zmian. Zmiany są zapisane lokalnie w commicie; połącz je w sesji Claude Code albo w Obsidianie.\n\n' + p.out};
+    }
+    const w = await git('push origin HEAD:main');
+    if (w.code === 0) { stanSync('Zapisano na GitHubie · ' + new Date().toLocaleTimeString('pl-PL', {hour: '2-digit', minute: '2-digit'})); return {ok: true, info: w.out}; }
+    if (!/rejected|fetch first|non-fast-forward/.test(w.out)) { stanSync('Push nieudany', true); return {ok: false, info: w.out}; }
+  }
+  stanSync('Push odrzucony 3 razy', true);
+  return {ok: false, info: 'GitHub trzy razy odrzucił zmiany. Zostały zapisane lokalnie.'};
+}
+
+// ---------- Umysły ----------
+function frontmatter(t) {
+  const l = t.split('\n'); if (l[0]?.trim() !== '---') return {};
+  const f = {}; for (const x of l.slice(1)) { if (x.trim() === '---') break; const i = x.indexOf(':'); if (i > 0) f[x.slice(0, i).trim()] = x.slice(i + 1).trim(); }
+  return f;
+}
+async function wczytajUmysly() {
+  const wpisy = await D.fs.readdir(ROOT() + '/.claude/skills');
+  const lista = [];
+  for (const w of wpisy) {
+    if (!w.isDirectory || /^[_.]/.test(w.name)) continue;
+    const skill = await rdOr(`.claude/skills/${w.name}/SKILL.md`);
+    if (!skill) continue;
+    const fm = frontmatter(skill);
+    const tytul = (skill.match(/^#\s+(.+)$/m) || [])[1] || w.name;
+    const opis = (fm.description || '').split('. ')[0].replace(/\.$/, '');
+    lista.push({id: w.name, tytul, opis, skill});
+  }
+  st.umysly = lista.sort((a, b) => a.tytul.localeCompare(b.tytul, 'pl'));
+  rysujUmysly();
+}
+function rysujUmysly() {
+  $('#umysly').innerHTML = st.umysly.map(u => `<button class="um" type="button" data-id="${esc(u.id)}" aria-current="${st.akt?.id === u.id}">
+    <span class="av" style="background:${kolor(u.id)}">${esc(u.tytul[0].toUpperCase())}</span>
+    <span><b>${esc(u.tytul)}</b><small>@${esc(u.id)}</small></span></button>`).join('') ||
+    '<p class="etyk">Brak umysłów w .claude/skills/</p>';
+}
+async function wybierz(id) {
+  const u = st.umysly.find(x => x.id === id); if (!u || st.zajety) return;
+  st.akt = u; st.msgs = []; st.plik = null; ls.set('baza.umysl', id);
+  rysujUmysly();
+  for (const e of [$('#h-av')]) { e.style.background = kolor(u.id); e.textContent = u.tytul[0].toUpperCase(); }
+  $('#h-nazwa').textContent = u.tytul; $('#h-opis').textContent = u.opis;
+  st.ctx = await kontekst(u);
+  rysujRozmowe();
+  $('#wiad').focus();
+}
+async function kontekst(u) {
+  const b = `asystenci/${u.id}`;
+  const [index, skrzynka, omnie] = await Promise.all([rdOr(b + '/INDEX.md'), rdOr(b + '/skrzynka.md'), rdOr('wspolne/o-mnie.md')]);
+  const teraz = new Date().toLocaleString('pl-PL', {timeZone: 'Europe/Warsaw', dateStyle: 'full', timeStyle: 'short'});
+  return `Jesteś umysłem „${u.tytul}” w aplikacji BAZA właściciela. Teraz jest ${teraz} (Europe/Warsaw).
+
+ZASADY TEJ APLIKACJI (mają pierwszeństwo przed krokami technicznymi ze SKILL.md):
+- Masz narzędzia lista_plikow, czytaj_notatke i szukaj_w_mozgu. Widzą tylko Twój mózg: folder ${b}/. Ścieżki podawaj względem niego, np. "wiedza/kumikata.md". Czytaj tylko to, czego potrzebujesz; zacznij od INDEX.md poniżej.
+- Sam nie zapisujesz plików i nie robisz commitów: pomiń kroki o zapisie, commicie i pushu. Gdy w rozmowie pojawi się coś trwałego (nowy fakt, decyzja, raport, wiedza), powiedz na końcu jednym zdaniem, że warto kliknąć „Zapisz wiedzę”. Wtedy zaproponujesz pliki do zapisu.
+- Do mózgów innych umysłów nie masz dostępu.
+- Rozmawiasz po polsku, zwięźle, w Markdownie.
+
+=== Twoja instrukcja (SKILL.md) ===
+${u.skill}
+
+=== ${b}/INDEX.md ===
+${index || '(brak)'}
+
+=== ${b}/skrzynka.md ===
+${skrzynka || '(pusta)'}
+
+=== wspolne/o-mnie.md (wspólny profil właściciela, tylko do odczytu) ===
+${omnie || '(brak)'}`;
+}
+
+// ---------- Narzędzia umysłu (ograniczone do jego folderu) ----------
+function bezpieczna(p) {
+  const s = String(p || '').trim().replace(/^\.?\/+/, '').replace(/^asystenci\/[^/]+\//, '');
+  if (s.split('/').some(x => x === '..')) throw new Error('Ścieżka wychodzi poza mózg.');
+  return s;
+}
+async function przejdz(baza, wzgl = '', wynik = []) {
+  if (wynik.length > 400) return wynik;
+  for (const w of await D.fs.readdir(baza + (wzgl ? '/' + wzgl : '')).catch(() => [])) {
+    if (w.name.startsWith('.')) continue;
+    const p = wzgl ? wzgl + '/' + w.name : w.name;
+    if (w.isDirectory) await przejdz(baza, p, wynik); else if (w.name.endsWith('.md')) wynik.push(p);
+  }
+  return wynik;
+}
+function narzedzia(u) {
+  const baza = ROOT() + '/asystenci/' + u.id;
+  return [
+    {name: 'lista_plikow', description: 'Lista plików i folderów w Twoim mózgu. Pusta ścieżka = główny folder.',
+     inputSchema: {type: 'object', properties: {sciezka: {type: 'string', description: 'np. "wiedza" albo ""'}}},
+     execute: async ({sciezka}) => {
+       const s = bezpieczna(sciezka);
+       const w = await D.fs.readdir(baza + (s ? '/' + s : ''));
+       return w.filter(x => !x.name.startsWith('.')).map(x => x.name + (x.isDirectory ? '/' : ''));
+     }},
+    {name: 'czytaj_notatke', description: 'Czyta jeden plik z Twojego mózgu.',
+     inputSchema: {type: 'object', properties: {sciezka: {type: 'string', description: 'np. "profil.md"'}}, required: ['sciezka']},
+     execute: async ({sciezka}) => {
+       const t = await D.fs.readFile(baza + '/' + bezpieczna(sciezka), 'utf8');
+       return t.length > 20000 ? t.slice(0, 20000) + '\n…(ucięte)' : t;
+     }},
+    {name: 'szukaj_w_mozgu', description: 'Szuka frazy (bez wielkości liter) we wszystkich plikach .md Twojego mózgu. Zwraca ścieżki i fragmenty.',
+     inputSchema: {type: 'object', properties: {fraza: {type: 'string'}}, required: ['fraza']},
+     execute: async ({fraza}) => {
+       const f = String(fraza || '').toLowerCase(); if (!f) return [];
+       const traf = [];
+       for (const p of await przejdz(baza)) {
+         const t = await D.fs.readFile(baza + '/' + p, 'utf8').catch(() => '');
+         const i = t.toLowerCase().indexOf(f);
+         if (i >= 0) traf.push({sciezka: p, fragment: t.slice(Math.max(0, i - 120), i + 200)});
+         if (traf.length >= 15) break;
+       }
+       return traf;
+     }}
+  ];
+}
+
+// ---------- Rozmowa ----------
+function rysujRozmowe() {
+  const u = st.akt, el = $('#rozmowa');
+  if (!u) { el.innerHTML = '<div class="pusto"><h2>Wybierz umysł</h2><p>Lista umysłów jest po lewej.</p></div>'; return; }
+  if (!st.msgs.length) {
+    el.innerHTML = `<div class="pusto"><div class="av" style="background:${kolor(u.id)}">${esc(u.tytul[0].toUpperCase())}</div>
+      <h2>${esc(u.tytul)}</h2><p>${esc(u.opis)}</p></div>`;
+    return;
+  }
+  el.innerHTML = st.msgs.map((m, i) => {
+    const kto = m.role === 'user' ? 'Ty' : u.tytul;
+    let tresc = m.role === 'user' ? esc(m.text) : (m.text ? md(m.text) : (m.err ? '' : '<span class="myslenie">Myślę…</span>'));
+    if (m.err) tresc += `<p class="blad">${esc(m.err)}</p>`;
+    if (m.sources?.length) tresc += '<div class="zrodla">Źródła:' + m.sources.filter(s => /^https:\/\//.test(s.url))
+      .map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || s.url)}</a>`).join('') + '</div>';
+    return `<div class="wiad ${m.role === 'user' ? 'ty' : 'on'}" data-i="${i}"><div class="kto">${esc(kto)}</div><div class="tresc">${tresc}</div></div>`;
+  }).join('');
+  el.scrollTop = el.scrollHeight;
+}
+function transkrypt() {
+  return st.msgs.filter(m => m.text).map(m => `## ${m.role === 'user' ? 'Ty' : st.akt.tytul}\n\n${m.text}`).join('\n\n');
+}
+async function zapiszRozmowe() {
+  const u = st.akt; if (!u || !st.msgs.length) return;
+  if (!st.plik) st.plik = `asystenci/${u.id}/rozmowy/${dzis()}-${godz()}.md`;
+  await D.fs.mkdir(ROOT() + `/asystenci/${u.id}/rozmowy`, {recursive: true});
+  const n = new Date();
+  await D.fs.writeFile(ROOT() + '/' + st.plik, `# Rozmowa: ${u.tytul}, ${dzis(n)} ${pad(n.getHours())}:${pad(n.getMinutes())}\n\n_Zapis z aplikacji BAZA._\n\n${transkrypt()}\n`, 'utf8');
+}
+function komunikat(e) {
+  if (e?.code === 'rate_limited') return 'Osiągnięto limit subskrypcji. Spróbuj za chwilę.';
+  if (e?.code === 'not_granted') return 'Aplikacja nie ma zgody na rozmowy z Claude. Zezwól w oknie, które pojawi się przy kolejnej wiadomości.';
+  return 'Błąd: ' + (e?.message || e);
+}
+function zajety(t) {
+  st.zajety = !!t; $('#stan').textContent = t || '';
+  for (const b of ['#wyslij', '#b-zapisz', '#b-nowa', '#b-sync']) $(b).disabled = !!t;
+}
+async function wyslij(tekst) {
+  tekst = tekst.trim(); if (!tekst || st.zajety) return;
+  const m = tekst.match(/^@([\w-]+)\s*([\s\S]*)$/);
+  if (m && st.umysly.some(u => u.id === m[1])) {
+    if (st.akt?.id !== m[1]) await wybierz(m[1]);
+    tekst = m[2].trim(); if (!tekst) return;
+  }
+  if (!st.akt) return;
+  if (!S) { st.msgs.push({role: 'user', text: tekst}, {role: 'assistant', text: '', err: 'Rozmowy z Claude nie działają w tym oknie.'}); rysujRozmowe(); return; }
+  const web = $('#siec').checked;
+  st.msgs.push({role: 'user', text: tekst});
+  const odp = {role: 'assistant', text: ''}; st.msgs.push(odp);
+  rysujRozmowe(); zajety(web ? 'Szukam w sieci…' : 'Myślę…');
+  let hist = st.msgs.slice(0, -1).filter(x => x.text).slice(-40).map(x => ({role: x.role, content: x.text}));
+  while (hist.length && hist[0].role !== 'user') hist.shift();
+  const input = [{role: 'user', content: st.ctx}, {role: 'assistant', content: 'Rozumiem. Jestem gotów.'}, ...hist];
+  const opts = {cache: false, modelTier: 'default', onText: ({text}) => { odp.text = text; rysujRozmowe(); }};
+  if (web) opts.webSearch = true; else opts.tools = narzedzia(st.akt);
+  try {
+    const r = await S(input, opts);
+    odp.text = r.text || odp.text; if (r.sources) odp.sources = r.sources;
+    if (r.truncated) odp.text += '\n\n_(odpowiedź ucięta)_';
+  } catch (e) { odp.err = komunikat(e); if (e?.text) odp.text = e.text; }
+  rysujRozmowe(); zajety('');
+  await zapiszRozmowe().catch(e => console.warn('zapis rozmowy', e));
+}
+
+// ---------- Panel ----------
+function panel(tyt, opis, srodek, przyciski) {
+  $('#p-tyt').textContent = tyt; $('#p-opis').textContent = opis || ''; $('#p-opis').hidden = !opis;
+  $('#p-srodek').innerHTML = srodek;
+  $('#p-stopka').innerHTML = '';
+  for (const [t, f, glowny] of przyciski) {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn' + (glowny ? ' glowny' : ''); b.textContent = t;
+    b.addEventListener('click', f); $('#p-stopka').append(b);
+  }
+  $('#panel').hidden = false;
+  $('#p-stopka button:last-child')?.focus();
+}
+const zamknij = () => { $('#panel').hidden = true; $('#wiad').focus(); };
+
+// ---------- Zapisz wiedzę ----------
+const ZAKAZANE = /(^|\/)(INDEX|skrzynka)\.md$/;
+async function zapiszWiedze() {
+  const u = st.akt; if (!u || st.zajety) return;
+  if (!st.msgs.some(m => m.role === 'assistant' && m.text)) { panel('Zapisz wiedzę', 'Najpierw porozmawiaj z umysłem.', '', [['Zamknij', zamknij, true]]); return; }
+  if (!S) return;
+  zajety('Wybieram, co zapamiętać…');
+  const prompt = `${st.ctx}
+
+=== ROZMOWA ===
+${transkrypt()}
+
+=== ZADANIE ===
+Rozmowa się kończy. Zdecyduj, co z niej trwale zapisać w Twoim mózgu, zgodnie z Twoją instrukcją (SKILL.md) i regułami BAZY:
+- tylko to, co trwałe: wnioski, decyzje, nowe fakty o właścicielu, raporty, które instrukcja każe zapisać (np. treningi/RRRR-MM-DD.md, dni/RRRR-MM-DD.md);
+- notatki krótkie, jedna myśl na plik, z linkami [[...]]; materiał źródłowy (np. wklejony transkrypt) bez zmian do zrodla/ z nagłówkiem: tytuł, link, data, autor;
+- jeśli notatka o tym już istnieje, sprawdź ją narzędziem i wybierz "dopisz" albo "zastap" zamiast tworzyć nową;
+- nie zmieniaj INDEX.md ani skrzynka.md bezpośrednio: nową linię do INDEX.md podaj w polu "indeks" (format: - [[wiedza/slug]] — opis; pusty string, gdy plik jest datowany albo już jest w indeksie).
+Zwróć tylko JSON:
+{"zmiany":[{"typ":"nowy|dopisz|zastap","sciezka":"ścieżka względem Twojego folderu, np. wiedza/kumikata.md","tresc":"pełna treść pliku (dla dopisz: tekst dopisywany na końcu)","indeks":"","powod":"jedno zdanie po polsku"}],"commit":"krótki opis zmian po polsku"}
+Gdy nie ma nic trwałego, zwróć {"zmiany":[],"commit":""}.`;
+  let wynik;
+  try { wynik = await S.json(prompt, {modelTier: 'default', cache: false, tools: narzedzia(u)}); }
+  catch (e) { zajety(''); panel('Zapisz wiedzę', komunikat(e), '', [['Zamknij', zamknij, true]]); return; }
+  zajety('');
+  const zmiany = (Array.isArray(wynik?.zmiany) ? wynik.zmiany : []).filter(z => {
+    try { z.sciezka = bezpieczna(z.sciezka); } catch { return false; }
+    return z.sciezka.endsWith('.md') && !ZAKAZANE.test(z.sciezka) && typeof z.tresc === 'string' && /^(nowy|dopisz|zastap)$/.test(z.typ);
+  });
+  const opisTypu = {nowy: 'nowy plik', dopisz: 'dopisanie', zastap: 'zastąpienie całego pliku'};
+  const lista = zmiany.map((z, i) => `<div class="zm"><label><input type="checkbox" checked data-i="${i}">
+      <span><code>${esc(z.sciezka)}</code> · ${esc(opisTypu[z.typ])}<br><span class="powod">${esc(z.powod || '')}</span></span></label>
+      <details><summary>Podgląd</summary><pre>${esc(z.tresc)}</pre>${z.indeks ? `<pre>INDEX.md: ${esc(z.indeks)}</pre>` : ''}</details></div>`).join('');
+  panel('Zapisz wiedzę', zmiany.length ? `${u.tytul} proponuje ${zmiany.length} ${zmiany.length === 1 ? 'zmianę' : 'zmian'}. Odznacz to, czego nie chcesz.` :
+        'Umysł nie znalazł w tej rozmowie nic trwałego. Zapiszę tylko zapis rozmowy.', lista,
+        [['Anuluj', zamknij], ['Zapisz i wyślij', () => zastosuj(u, zmiany.filter((_, i) => document.querySelector(`#p-srodek input[data-i="${i}"]`)?.checked), wynik?.commit), true]]);
+}
+async function zastosuj(u, zmiany, opis) {
+  zamknij(); zajety('Zapisuję wiedzę…');
+  const baza = ROOT() + '/asystenci/' + u.id;
+  try {
+    await zapiszRozmowe();
+    const indeks = [];
+    for (const z of zmiany) {
+      const p = baza + '/' + z.sciezka;
+      await D.fs.mkdir(p.slice(0, p.lastIndexOf('/')), {recursive: true});
+      const jest = await D.fs.exists(p);
+      if (z.typ === 'dopisz' && jest) await D.fs.appendFile(p, (z.tresc.startsWith('\n') ? '' : '\n') + z.tresc + (z.tresc.endsWith('\n') ? '' : '\n'), 'utf8');
+      else await D.fs.writeFile(p, z.tresc.endsWith('\n') ? z.tresc : z.tresc + '\n', 'utf8');
+      if (z.indeks?.trim()) indeks.push(z.indeks.trim());
+    }
+    let idx = await rdOr(`asystenci/${u.id}/INDEX.md`);
+    const dopisz = indeks.filter(l => !idx.includes(l));
+    if (!/rozmowy\//.test(idx)) dopisz.unshift('- `rozmowy/RRRR-MM-DD-GGMM.md` — zapisy rozmów z aplikacji BAZA');
+    if (dopisz.length) { idx = idx.replace(/\s*$/, '\n') + dopisz.join('\n') + '\n'; await D.fs.writeFile(baza + '/INDEX.md', idx, 'utf8'); }
+    const r = await wyslijZmiany([`asystenci/${u.id}`], `${u.id}: ${(opis || 'zapis rozmowy').trim()} (aplikacja)`);
+    zajety('');
+    panel(r.ok ? 'Zapisane' : 'Zapis niepełny',
+          r.ok ? `Zapisano ${zmiany.length} ${zmiany.length === 1 ? 'plik' : 'plików'} wiedzy i rozmowę. Zmiany są na GitHubie, więc telefon i Obsidian je zobaczą.` :
+                 'Pliki są zapisane na dysku, ale nie trafiły na GitHuba.',
+          r.ok ? '' : `<pre class="zm">${esc(r.info)}</pre>`, [['OK', zamknij, true]]);
+    if (r.ok) st.ctx = await kontekst(u);
+  } catch (e) { zajety(''); panel('Błąd zapisu', String(e.message || e), '', [['OK', zamknij, true]]); }
+}
+
+// ---------- Diagnostyka (etap 0) ----------
+async function diagnostyka() {
+  const testy = [
+    ['Dostęp do plików', async () => { const s = await D.permissions.state('full-access'); if (s !== 'granted') throw new Error('Stan: ' + s); return 'Pełny dostęp przyznany.'; }],
+    ['Folder BAZY', async () => { if (!(await D.fs.exists(ROOT() + '/.git'))) throw new Error(ROOT() + ' nie jest repozytorium git. Pobierz BAZĘ w Ustawieniach.'); return ROOT(); }],
+    ['Git', async () => { const r = await sh('git --version'); if (r.code) throw new Error(r.out); return r.out; }],
+    ['Połączenie z GitHubem', async () => { const r = await git('ls-remote --heads origin main', {timeout: 30000}); if (r.code) throw new Error(r.out); return 'Repozytorium dostępne: ' + r.out.split(/\s/)[0].slice(0, 7); }],
+    ['Walidator BAZY (python3)', async () => { const r = await sh(`cd ${q(ROOT())} && python3 narzedzia/sprawdz_baze.py`); if (r.code) throw new Error(r.out); return r.out; }],
+    ['Umysły', async () => { if (!st.umysly.length) throw new Error('Nie znaleziono umysłów.'); return st.umysly.map(u => u.id).join(', '); }],
+    ['Claude (subskrypcja)', async () => { if (!S) throw new Error('Rozmowy z Claude są niedostępne w tym oknie.'); const r = await S('Odpowiedz jednym słowem: działa', {modelTier: 'quick', cache: false}); return 'Odpowiedź: ' + r.text.trim().slice(0, 60); }],
+    ['Claude Code na Macu', async () => { const r = await sh('command -v claude && claude --version'); if (r.code) throw new Error('Nie znaleziono polecenia claude. Etap 4 użyje wtedy zadań w chmurze.'); return r.out.replace(/\n/g, ' · '); }]
+  ];
+  const wyniki = testy.map(([n]) => ({n, ik: '…', kl: 'czeka', info: ''}));
+  const rysuj = () => { $('#p-srodek').innerHTML = wyniki.map(w => `<div class="test"><span class="ik ${w.kl}">${w.ik}</span><span>${esc(w.n)}</span>${w.info ? `<small>${esc(w.info)}</small>` : ''}</div>`).join(''); };
+  const raport = () => wyniki.map(w => `${w.ik} ${w.n}: ${w.info}`).join('\n');
+  panel('Diagnostyka', 'Sprawdza, czy BAZA ma wszystko, czego potrzebuje na tym Macu.', '', [
+    ['Test Claude Code (claude -p)', testClaudeCode],
+    ['Kopiuj raport', async () => { try { await navigator.clipboard.writeText(raport()); $('#p-opis').textContent = 'Raport skopiowany. Wklej go w rozmowie z Claude.'; } catch { $('#p-opis').textContent = 'Nie udało się skopiować.'; } }],
+    ['Zamknij', zamknij, true]]);
+  rysuj();
+  for (let i = 0; i < testy.length; i++) {
+    try { wyniki[i].info = await testy[i][1](); wyniki[i].ik = '✓'; wyniki[i].kl = 'ok'; }
+    catch (e) { wyniki[i].info = String(e.message || e).slice(0, 600); wyniki[i].ik = '✗'; wyniki[i].kl = 'nie'; }
+    rysuj();
+  }
+  $('#p-opis').textContent = wyniki.every(w => w.kl === 'ok') ? 'Wszystko działa.' : 'Część rzeczy nie działa. Skopiuj raport i wklej go Claude.';
+}
+async function testClaudeCode() {
+  $('#p-opis').textContent = 'Uruchamiam Claude Code w folderze BAZY (do minuty)…';
+  const r = await sh(`cd ${q(ROOT())} && claude -p "Odpowiedz tylko słowem: OK" --output-format text`, {timeout: 90000}).catch(e => ({code: 1, out: e.message}));
+  $('#p-srodek').insertAdjacentHTML('beforeend', `<div class="test"><span class="ik ${r.code ? 'nie' : 'ok'}">${r.code ? '✗' : '✓'}</span><span>Claude Code z aplikacji</span><small>${esc(r.out.slice(0, 600))}</small></div>`);
+  $('#p-opis').textContent = r.code ? 'Claude Code nie odpowiedział.' : 'Claude Code działa z aplikacji.';
+}
+
+// ---------- Ustawienia ----------
+function ustawienia(opis) {
+  panel('Ustawienia', opis || 'Folder BAZY to klon repozytorium z GitHuba. Ten sam folder otwierasz w Obsidianie.',
+    `<label for="u-kat" class="etyk">Folder BAZY na tym Macu</label>
+     <input id="u-kat" class="pole-tekst" value="${esc(st.katalog)}" spellcheck="false">
+     <p class="etyk">Gdy folder jest pusty albo go nie ma, „Pobierz BAZĘ” sklonuje repozytorium z GitHuba (potrzebne zalogowanie do GitHuba na tym Macu, np. przez GitHub Desktop).</p>
+     <pre class="zm" id="u-wynik" hidden></pre>`,
+    [['Pobierz BAZĘ z GitHuba', klonuj], ['Zapisz', async () => { st.katalog = $('#u-kat').value.trim() || DOMYSLNY; ls.set('baza.katalog', st.katalog); zamknij(); await start(); }, true]]);
+}
+async function klonuj() {
+  st.katalog = $('#u-kat').value.trim() || DOMYSLNY; ls.set('baza.katalog', st.katalog);
+  const w = $('#u-wynik'); w.hidden = false; w.textContent = 'Pobieram…';
+  if (await D.fs.exists(ROOT() + '/.git')) { w.textContent = 'Ten folder już zawiera BAZĘ.'; return; }
+  const nad = ROOT().slice(0, ROOT().lastIndexOf('/'));
+  const r = await sh(`mkdir -p ${q(nad)} && git clone ${REPO} ${q(ROOT())}`, {timeout: 180000}).catch(e => ({code: 1, out: e.message}));
+  w.textContent = r.code ? 'Nie udało się pobrać:\n' + r.out : 'Gotowe. Kliknij Zapisz.';
+}
+
+// ---------- Start ----------
+async function start() {
+  $('#brama').hidden = true; $('#app').hidden = false;
+  if (!(await D.fs.exists(ROOT() + '/.git').catch(() => false))) { st.umysly = []; rysujUmysly(); rysujRozmowe(); ustawienia('Nie widzę BAZY w folderze ' + st.katalog + '. Pobierz ją z GitHuba albo wskaż inny folder.'); return; }
+  await pobierzZmiany();
+  await wczytajUmysly();
+  const ost = ls.get('baza.umysl');
+  if (st.umysly.length) await wybierz(st.umysly.some(u => u.id === ost) ? ost : st.umysly[0].id); else rysujRozmowe();
+}
+function ikona() {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  x.fillStyle = '#1a0f1f'; x.beginPath(); x.roundRect(8, 8, 240, 240, 56); x.fill();
+  x.fillStyle = '#ff8fa3'; x.font = '600 150px Inter, system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('B', 120, 138);
+  x.beginPath(); x.arc(196, 186, 16, 0, Math.PI * 2); x.fill();
+  return c.toDataURL('image/png');
+}
+function brama(tekst, przycisk, f) {
+  $('#app').hidden = true; $('#brama').hidden = false; $('#brama-tekst').textContent = tekst;
+  const b = $('#brama-btn'); b.hidden = !przycisk; b.textContent = przycisk || ''; b.onclick = f || null;
+}
+
+$('#pisz').addEventListener('submit', e => { e.preventDefault(); const t = $('#wiad').value; $('#wiad').value = ''; wyslij(t); });
+$('#wiad').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#pisz').requestSubmit(); } });
+$('#umysly').addEventListener('click', e => { const b = e.target.closest('.um'); if (b) wybierz(b.dataset.id); });
+$('#b-nowa').addEventListener('click', () => { if (!st.zajety && st.akt) { st.msgs = []; st.plik = null; rysujRozmowe(); $('#wiad').focus(); } });
+$('#b-zapisz').addEventListener('click', zapiszWiedze);
+$('#b-diag').addEventListener('click', diagnostyka);
+$('#b-ust').addEventListener('click', () => ustawienia());
+$('#b-sync').addEventListener('click', async () => {
+  if (st.zajety) return; zajety('Synchronizuję…');
+  const r = await wyslijZmiany(['asystenci'], 'aplikacja: zapis rozmów');
+  zajety(''); if (r.ok) { await wczytajUmysly(); if (st.akt) st.ctx = await kontekst(st.akt); }
+  else panel('Synchronizacja', 'Nie udało się wysłać zmian.', `<pre class="zm">${esc(r.info)}</pre>`, [['OK', zamknij, true]]);
+});
+$('#panel').addEventListener('keydown', e => { if (e.key === 'Escape') zamknij(); });
+
+(async () => {
+  D = await window.claude?.use?.('desktop').catch(() => null);
+  if (!D?.fs) {
+    const stan = await D?.install?.state().catch(() => 'unavailable');
+    const otworz = stan === 'installed' && D.install.open;
+    if (otworz || stan === 'available') brama('BAZA działa jako aplikacja na Macu, bo czyta i zapisuje Twoje notatki na dysku.', otworz ? 'Otwórz aplikację BAZA' : 'Zainstaluj jako aplikację',
+      () => D.install[otworz ? 'open' : 'request']().catch(console.error));
+    else brama('BAZA działa tylko jako aplikacja na Macu. Otwórz ten artefakt w aplikacji Claude na Macu i wybierz „Zainstaluj jako aplikację”.');
+    return;
+  }
+  D.app.dock.setIcon(ikona()).catch(console.error);
+  D.window.setOptions({titleBarStyle: 'hiddenInset', dragHeight: 36, width: 1100, height: 760, minWidth: 720, minHeight: 520}).catch(console.error);
+  try { HOME = await D.os.homedir(); } catch {}
+  S = await window.claude.use('sample').catch(() => null);
+  const pozw = await D.permissions.state('full-access').catch(() => 'unavailable');
+  if (pozw === 'granted') { if (!HOME) HOME = await D.os.homedir(); await start(); return; }
+  brama(pozw === 'denied' ? 'BAZA nie ma dostępu do dysku. Włącz go w uprawnieniach aplikacji.' : 'BAZA potrzebuje dostępu do folderu z Twoimi notatkami i do gita.',
+        pozw === 'denied' ? 'Otwórz uprawnienia' : 'Połącz z dyskiem', async () => {
+    try {
+      if (pozw === 'denied') await D.permissions.manage(); else await D.permissions.request(['full-access']);
+      if ((await D.permissions.state('full-access')) === 'granted') { HOME = await D.os.homedir(); await start(); }
+    } catch (e) { $('#brama-tekst').textContent = 'Nie udało się: ' + (e.message || e); }
+  });
+})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#wiad').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
