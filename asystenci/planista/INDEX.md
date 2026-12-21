@@ -11,3 +11,4 @@
 ## Dziś
 - Zadania dnia odhacza się w aplikacji BAZA (widok „Dziś” i pasek menu); plik `dni/` jest źródłem prawdy
 - Stary widżet „BAZA — dziś” wycofany 2026-12-21 (ostatni stan zgrany do `dni/2026-12-21.md`)
+- [[wiedza/meta-muse-video-2]] — model wideo AI od Mety: parametry, koszt, workflow agent+MCP+skille, słabe strony
