@@ -185,6 +185,7 @@ form#pisz{padding:12px 24px 18px}
       <div class="av" id="h-av"></div>
       <div id="kto"><b id="h-nazwa"></b><small id="h-opis"></small></div>
       <span id="sync"></span>
+      <button class="btn" type="button" id="b-zrodlo">Dodaj źródło</button>
       <button class="btn" type="button" id="b-nowa">Nowa rozmowa</button>
       <button class="btn glowny" type="button" id="b-zapisz">Zapisz wiedzę</button>
     </header>
@@ -370,7 +371,7 @@ function rysujUmysly() {
 }
 async function wybierz(id) {
   const u = st.umysly.find(x => x.id === id); if (!u || st.zajety) return;
-  st.akt = u; st.msgs = []; st.plik = null; ls.set('baza.umysl', id); pokazDzis(false);
+  st.akt = u; st.msgs = []; st.plik = null; st.zrodlo = false; ls.set('baza.umysl', id); pokazDzis(false);
   rysujUmysly();
   for (const e of [$('#h-av')]) { e.style.background = kolor(u.id); e.textContent = u.tytul[0].toUpperCase(); }
   $('#h-nazwa').textContent = u.tytul; $('#h-opis').textContent = u.opis;
@@ -504,7 +505,7 @@ function komunikat(e) {
 }
 function zajety(t) {
   st.zajety = !!t; $('#stan').textContent = t || '';
-  for (const b of ['#wyslij', '#b-zapisz', '#b-nowa', '#b-sync']) $(b).disabled = !!t;
+  for (const b of ['#wyslij', '#b-zapisz', '#b-nowa', '#b-sync', '#b-zrodlo']) $(b).disabled = !!t;
 }
 async function wyslij(tekst) {
   tekst = tekst.trim(); if (!tekst || st.zajety) return;
@@ -609,7 +610,7 @@ async function zastosuj(u, zmiany, opis) {
     }
     if (zmiany.length) {
       const n = new Date(), tytul = (opis || 'zapis rozmowy').split(/\s+/).join(' ').trim();
-      const wpis = `## [${dzis(n)}] rozmowa | ${tytul}\n- zmienione: ${zmiany.map(z => `[[${z.sciezka.replace(/\.md$/, '')}]]`).join(', ')}\n`;
+      const wpis = `## [${dzis(n)}] ${st.zrodlo ? 'ingest' : 'rozmowa'} | ${tytul}\n- zmienione: ${zmiany.map(z => `[[${z.sciezka.replace(/\.md$/, '')}]]`).join(', ')}\n`;
       const lg = await rdOr(`asystenci/${u.id}/log.md`);
       await D.fs.writeFile(baza + '/log.md', (lg ? lg.replace(/\s*$/, '\n\n') : `# Dziennik — ${u.id}\n\n`) + wpis, 'utf8');
     }
@@ -627,6 +628,49 @@ async function zastosuj(u, zmiany, opis) {
   } catch (e) { zajety(''); panel('Błąd zapisu', String(e.message || e), '', [['OK', zamknij, true]]); }
 }
 
+// ---------- Dodaj źródło (narzedzia/dodaj_zrodlo.py) ----------
+function dodajZrodlo() {
+  const u = st.akt; if (!u || st.zajety) return;
+  panel('Dodaj źródło', `Tekst trafi bez zmian do zrodla/ umysłu ${u.tytul}, a potem umysł przerobi go na wiedzę (Ingest).`,
+    `<input id="z-link" class="pole-tekst" placeholder="Link: YouTube albo strona WWW" autocomplete="off" aria-label="Link do źródła">
+     <div class="etyk" style="margin:12px 0 6px">albo plik z dysku (.pdf, .txt, .md)</div>
+     <input id="z-plik" type="file" accept=".pdf,.txt,.md,application/pdf,text/plain,text/markdown" aria-label="Plik źródła">
+     <input id="z-tytul" class="pole-tekst" style="margin-top:12px" placeholder="Tytuł (opcjonalnie)" autocomplete="off" aria-label="Tytuł źródła">`,
+    [['Anuluj', zamknij], ['Dodaj', async () => {
+      const link = $('#z-link').value.trim(), plik = $('#z-plik').files[0], tytul = $('#z-tytul').value.trim();
+      if (!link && !plik) { $('#z-link').focus(); return; }
+      zamknij(); await uruchomZrodlo(u, link, plik, tytul);
+    }, true]]);
+  setTimeout(() => $('#z-link')?.focus(), 0);
+}
+async function uruchomZrodlo(u, link, plik, tytul) {
+  zajety(plik ? 'Czytam plik…' : 'Pobieram źródło…');
+  const blad = info => { zajety(''); panel('Nie udało się dodać źródła', '', `<pre class="zm">${esc(info)}</pre>`, [['OK', zamknij, true]]); };
+  try {
+    let cel = link;
+    if (plik) {
+      const kat = (await D.os.tmpdir()).replace(/\/$/, '') + '/baza-zrodla';
+      await D.fs.mkdir(kat, {recursive: true});
+      const bajty = new Uint8Array(await plik.arrayBuffer()); let b = '';
+      for (let i = 0; i < bajty.length; i += 0x8000) b += String.fromCharCode(...bajty.subarray(i, i + 0x8000));
+      cel = `${kat}/${plik.name.replace(/[^\w.\- ]+/g, '_')}`;
+      await D.fs.writeFile(cel, btoa(b), 'base64');
+      if (!tytul) tytul = plik.name.replace(/\.[^.]+$/, '');
+    }
+    const r = await sh(`cd ${q(ROOT())} && python3 narzedzia/dodaj_zrodlo.py ${q(u.id)} ${q(cel)}${tytul ? ' --tytul ' + q(tytul) : ''}`, {timeout: 180000});
+    if (r.code !== 0) return blad((r.stderr || r.out || 'Skrypt zakończył się błędem.').replace(/^BŁĄD:\s*/m, '').trim());
+    let w; try { w = JSON.parse(r.stdout.trim().split('\n').pop()); } catch { return blad('Nie rozumiem odpowiedzi skryptu:\n' + r.out); }
+    zajety('Wysyłam źródło na GitHuba…');
+    const s = await wyslijZmiany([w.plik], `${u.id}: źródło „${w.tytul}” (aplikacja)`);
+    zajety('');
+    st.zrodlo = true;
+    if (!s.ok) stanSync('Źródło jest na dysku, ale nie na GitHubie', true);
+    const wzgl = w.plik.replace(`asystenci/${u.id}/`, '');
+    await wyslij(`Dodałem źródło ${wzgl} („${w.tytul}”, ${w.znaki} znaków). Przeczytaj je narzędziem czytaj_notatke i zrób Ingest wg CLAUDE.md, sekcja 3: powiedz w kilku zdaniach, co najważniejszego wnosi i co zmienia w tym, co już wiesz, i zapytaj, na czym się skupić.`);
+  } catch (e) { blad(String(e.message || e)); }
+}
+$('#b-zrodlo').addEventListener('click', dodajZrodlo);
+
 // ---------- Diagnostyka (etap 0) ----------
 async function diagnostyka() {
   const testy = [
@@ -637,6 +681,7 @@ async function diagnostyka() {
     ['Walidator BAZY (python3)', async () => { const r = await sh(`cd ${q(ROOT())} && python3 narzedzia/sprawdz_baze.py`); if (r.code) throw new Error(r.out); return r.out; }],
     ['Umysły', async () => { if (!st.umysly.length) throw new Error('Nie znaleziono umysłów.'); return st.umysly.map(u => u.id).join(', '); }],
     ['Claude (subskrypcja)', async () => { if (!S) throw new Error('Rozmowy z Claude są niedostępne w tym oknie.'); const r = await S('Odpowiedz jednym słowem: działa', {modelTier: 'quick', cache: false}); return 'Odpowiedź: ' + r.text.trim().slice(0, 60); }],
+    ['Narzędzia źródeł (python3)', async () => { const r = await sh('python3 -c "import youtube_transcript_api, pypdf"'); if (r.code) throw new Error('Brakuje bibliotek do napisów YouTube i PDF-ów. W Terminalu: pip3 install --user youtube-transcript-api pypdf'); return 'youtube-transcript-api i pypdf są zainstalowane.'; }],
     ['Claude Code na Macu', async () => { const r = await sh('command -v claude && claude --version'); if (r.code) throw new Error('Nie znaleziono polecenia claude. Etap 4 użyje wtedy zadań w chmurze.'); return r.out.replace(/\n/g, ' · '); }]
   ];
   const wyniki = testy.map(([n]) => ({n, ik: '…', kl: 'czeka', info: ''}));
@@ -1042,7 +1087,7 @@ function brama(tekst, przycisk, f) {
 $('#pisz').addEventListener('submit', e => { e.preventDefault(); const t = $('#wiad').value; $('#wiad').value = ''; wyslij(t); });
 $('#wiad').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#pisz').requestSubmit(); } });
 $('#umysly').addEventListener('click', e => { const b = e.target.closest('.um'); if (b) wybierz(b.dataset.id); });
-$('#b-nowa').addEventListener('click', () => { if (!st.zajety && st.akt) { st.msgs = []; st.plik = null; rysujRozmowe(); $('#wiad').focus(); } });
+$('#b-nowa').addEventListener('click', () => { if (!st.zajety && st.akt) { st.msgs = []; st.plik = null; st.zrodlo = false; rysujRozmowe(); $('#wiad').focus(); } });
 $('#b-zapisz').addEventListener('click', zapiszWiedze);
 $('#b-diag').addEventListener('click', diagnostyka);
 $('#b-ust').addEventListener('click', () => ustawienia());

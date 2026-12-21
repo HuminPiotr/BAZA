@@ -36,7 +36,7 @@ const sprawdz = (n, ok, dane) => { console.log(ok ? 'ok  ' : 'FAIL', n, ok ? '' 
     p = ex(p);
     switch (op) {
       case 'readFile': return fs.readFileSync(p, 'utf8');
-      case 'writeFile': fs.writeFileSync(p, a); return;
+      case 'writeFile': fs.writeFileSync(p, c === 'base64' ? Buffer.from(a, 'base64') : a); return;
       case 'appendFile': fs.appendFileSync(p, a); return;
       case 'readdir': return fs.readdirSync(p, {withFileTypes: true}).map(d => ({name: d.name, isFile: d.isFile(), isDirectory: d.isDirectory(), isSymbolicLink: false}));
       case 'exists': return fs.existsSync(p);
@@ -53,7 +53,7 @@ const sprawdz = (n, ok, dane) => { console.log(ok ? 'ok  ' : 'FAIL', n, ok ? '' 
       permissions: {state: async () => 'granted', request: async () => ({}), manage: async () => {}},
       tray: {set: async o => { window.__tray = o; return true; }, remove: async () => {}},
       notification: {show: async o => { window.__powiad.push(o.body); }},
-      os: {homedir: async () => homeDir}, app: {dock: {setIcon: async () => ({written: false})}},
+      os: {homedir: async () => homeDir, tmpdir: async () => homeDir + '/tmp'}, app: {dock: {setIcon: async () => ({written: false})}},
       window: {setOptions: async () => ({applied: 'now'})}, install: {state: async () => 'installed'}
     };
     window.__wywolania = []; window.__narz = []; window.__powiad = [];
@@ -127,6 +127,31 @@ const sprawdz = (n, ok, dane) => { console.log(ok ? 'ok  ' : 'FAIL', n, ok ? '' 
   sprawdz('prompt: linki i uzupełnianie', /linkuj/.test(pz) && /uzupełni/.test(pz) && /log\.md/.test(pz), pz.slice(-900));
   const log = sh(`git --git-dir="${zdalne}" log -1 --name-only --format=%s main`);
   sprawdz('commit na main w zdalnym repo', log.startsWith('trener-judo: notatka o kumikata (aplikacja)') && log.includes('wiedza/kumikata.md') && !log.includes('planista'), log);
+  await pg.click('#p-stopka button');
+
+  // Dodaj źródło: plik z dysku → skrypt → zrodla/ → commit → prośba o Ingest.
+  await pg.click('#b-zrodlo'); await pg.waitForSelector('#panel:not([hidden]) #z-link');
+  sprawdz('źródło: panel', (await pg.textContent('#p-tyt')) === 'Dodaj źródło');
+  await pg.setInputFiles('#z-plik', {name: 'notatka.txt', mimeType: 'text/plain', buffer: Buffer.from('Ala ma kota. Kumikata zaczyna się od rękawa.\n')});
+  await pg.click('#p-stopka button:last-child');
+  await pg.waitForFunction(() => window.__wywolania.some(w => !w.json && Array.isArray(w.input) && /Ingest/.test(w.input.at(-1).content)), null, {timeout: 30000});
+  const plikZr = path.join(kat, `asystenci/trener-judo/zrodla/${dz0}-notatka.md`);
+  sprawdz('źródło: zapisane bez zmian', fs.existsSync(plikZr) && fs.readFileSync(plikZr, 'utf8').includes('Ala ma kota. Kumikata zaczyna się od rękawa.'), fs.readdirSync(path.join(kat, 'asystenci/trener-judo/zrodla')));
+  const pIn = await pg.evaluate(() => window.__wywolania.filter(w => !w.json && Array.isArray(w.input) && /Ingest/.test(w.input.at(-1).content)).at(-1).input.at(-1).content);
+  sprawdz('źródło: prośba o Ingest', pIn.includes(`zrodla/${dz0}-notatka.md`) && pIn.includes('CLAUDE.md'), pIn.slice(-400));
+  await pg.waitForFunction(() => !document.querySelector('#wyslij').disabled, null, {timeout: 30000});
+  const logZr = sh(`git --git-dir="${zdalne}" log -3 --name-only --format=%s main`);
+  sprawdz('źródło: commit na main', logZr.includes('trener-judo: źródło „notatka” (aplikacja)') && logZr.includes(`zrodla/${dz0}-notatka.md`), logZr);
+  await pg.click('#b-zrodlo'); await pg.waitForSelector('#panel:not([hidden]) #z-link');
+  await pg.fill('#z-link', '/nie/ma/takiego.pdf'); await pg.click('#p-stopka button:last-child');
+  await pg.waitForFunction(() => document.querySelector('#p-tyt').textContent === 'Nie udało się dodać źródła', null, {timeout: 30000});
+  sprawdz('źródło: błąd z podpowiedzią', /\S/.test(await pg.textContent('#p-srodek')) && !(await pg.textContent('#p-srodek')).includes('Traceback'), await pg.textContent('#p-srodek'));
+  await pg.click('#p-stopka button');
+  await pg.click('#b-zapisz'); await pg.waitForSelector('#panel:not([hidden]) .zm');
+  await pg.click('#p-stopka button:last-child');
+  await pg.waitForFunction(() => document.querySelector('#p-tyt').textContent === 'Zapisane', null, {timeout: 30000});
+  const lg2 = fs.readFileSync(path.join(kat, 'asystenci/trener-judo/log.md'), 'utf8');
+  sprawdz('źródło: log.md ma wpis ingest', lg2.includes(`## [${dz0}] ingest | notatka o kumikata\n`), lg2);
   await pg.click('#p-stopka button');
 
   // Dziś: plan z pliku Planisty z wagą, obszarem i projektem.

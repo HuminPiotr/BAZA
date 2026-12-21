@@ -32,6 +32,11 @@ Czat z umysłami w osobnym oknie, w ramach subskrypcji Claude: https://claude.ai
 Wybierasz umysł z listy albo piszesz `@trener-judo …`. Na koniec **Zapisz wiedzę**: umysł proponuje notatki,
 Ty je zatwierdzasz, a aplikacja zapisuje je i wysyła na `main`. Rozmowy lądują w `asystenci/<nazwa>/rozmowy/`.
 
+**Dodaj źródło** (w nagłówku czatu): wklej link do YouTube albo strony, albo wybierz PDF, .txt lub .md. Aplikacja zapisuje
+tekst bez zmian w `zrodla/` umysłu (skrypt `narzedzia/dodaj_zrodlo.py`), wysyła go na `main` i prosi umysł o Ingest.
+Do napisów YouTube i PDF-ów najlepiej raz w Terminalu: `pip3 install --user youtube-transcript-api pypdf`
+(Diagnostyka to sprawdza).
+
 ## Plan dnia: widok „Dziś” i pasek menu
 
 W aplikacji BAZA kliknij **Dziś**: zadania z planu Planisty (`asystenci/planista/dni/RRRR-MM-DD.md`), strzałki ‹ ›
