@@ -32,13 +32,12 @@ Czat z umysłami w osobnym oknie, w ramach subskrypcji Claude: https://claude.ai
 Wybierasz umysł z listy albo piszesz `@trener-judo …`. Na koniec **Zapisz wiedzę**: umysł proponuje notatki,
 Ty je zatwierdzasz, a aplikacja zapisuje je i wysyła na `main`. Rozmowy lądują w `asystenci/<nazwa>/rozmowy/`.
 
-## Widżet „BAZA — dziś” na Macu
+## Plan dnia: widok „Dziś” i pasek menu
 
-Widżet to artefakt Claude: https://claude.ai/artifact/TJqNpAeKK5w9rXfQSN8p2X
-Otwórz go w aplikacji Claude na Macu i z jego menu wybierz instalację jako aplikacja (pasek menu).
-Pokazuje zadania na dziś, które Planista zapisuje po porannej rozmowie. Gdy planu na dziś jeszcze nie ma,
-pokazuje „Brak planu na dziś. Porozmawiaj z Planistą.” Strzałki ‹ › przełączają dni. W widżecie kliknij zadanie, żeby je odhaczyć,
-`×`, żeby usunąć, a pole „Dodaj zadanie…” dodaje nowe. Planista zgrywa te zmiany do repozytorium przy kolejnej rozmowie.
+W aplikacji BAZA kliknij **Dziś**: zadania z planu Planisty (`asystenci/planista/dni/RRRR-MM-DD.md`), strzałki ‹ ›
+przełączają dni, kliknięcie odhacza, `×` usuwa, pole „Dodaj zadanie…” dodaje. Przycisk **Pokaż w pasku menu**
+dodaje ikonkę „B” z licznikiem i listą zadań na dziś, które można odhaczać z paska. Zmiany trafiają na `main`
+kilka sekund po ostatnim kliknięciu. Stary widżet „BAZA — dziś” jest wycofany (można go odinstalować).
 
 ## Przeglądanie mózgów w Obsidianie
 
@@ -61,7 +60,7 @@ Sprawdzone 2026-12-20: sesja Claude Code w chmurze może pushować na `main`.
 ## Dla twórców
 
 - Reguły wspólne asystentów: `CLAUDE.md`.
-- Testy: `python3 -m unittest discover testy -v` oraz test widżetu `node widzet/test_widzet.js` (Playwright).
-- Źródło widżetu: `widzet/index.html` (kopia strony artefaktu; po zmianie trzeba ją ponownie wgrać do artefaktu).
+- Testy: `python3 -m unittest discover testy -v` oraz test aplikacji `node aplikacja/test_aplikacja.js` (Playwright).
+- Stary widżet (wycofany): `widzet/`.
 - Walidator struktury: `python3 narzedzia/sprawdz_baze.py`.
 - Aplikacja: źródło `aplikacja/index.html` (po zmianie wgraj ponownie do artefaktu `b6c1ff46-2194-4c9d-95e5-d2c77d0b389d`), test `node aplikacja/test_aplikacja.js`.

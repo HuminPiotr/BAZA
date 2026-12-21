@@ -4,7 +4,8 @@
 - [[skrzynka]] — wiadomości od innych asystentów
 - `rozmowy/RRRR-MM-DD-GGMM.md` — zapisy rozmów z aplikacji BAZA
 - `tygodnie/RRRR-Www.md` — plan i przegląd tygodnia (np. `2026-W52.md`)
-- `dni/RRRR-MM-DD.md` — zadania dnia (źródło dla widżetu)
+- `dni/RRRR-MM-DD.md` — zadania dnia (źródło dla widoku „Dziś” w aplikacji)
 
-## Widżet
-- Artefakt „BAZA — dziś”: slug `d50b0fe4-1ae8-4351-b12d-198c6667b6bc`, dokumenty `dni/RRRR-MM-DD`, edytowalne w widżecie (szczegóły w skillu)
+## Dziś
+- Zadania dnia odhacza się w aplikacji BAZA (widok „Dziś” i pasek menu); plik `dni/` jest źródłem prawdy
+- Stary widżet „BAZA — dziś” wycofany 2026-12-21 (ostatni stan zgrany do `dni/2026-12-21.md`)

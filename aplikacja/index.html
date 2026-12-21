@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BAZA</title>
 <meta name="claude:search" content="Aplikacja na Maca do rozmów z wyspecjalizowanymi asystentami AI, z których każdy ma własny mózg z notatek w Markdownie. Wybierasz asystenta z bocznego paska, rozmawiasz, a na koniec zatwierdzasz, co ma zapamiętać. Ciemne okno w stylu czatu z listą asystentów, podobne do aplikacji z wieloma agentami.">
-<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access", "menu-bar"]}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -93,6 +93,23 @@ form#pisz{padding:12px 24px 18px}
 .zm summary{color:var(--dim);font-size:13px;cursor:pointer}
 .zm pre{white-space:pre-wrap;background:#2f2139;border-radius:8px;padding:8px 10px;font-size:13px;margin:6px 0 0;max-height:240px;overflow:auto}
 .pole-tekst{width:100%;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:9px 12px;font-size:16px}
+#m-dzis .lista{max-width:640px;margin:0 auto;padding:24px}
+#d-lista{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+#d-lista li{display:flex;gap:4px;align-items:flex-start;border-radius:10px}
+#d-lista li:hover{background:#24162b}
+#d-lista .t{flex:1;display:flex;gap:12px;align-items:flex-start;padding:11px 8px;background:none;border:0;text-align:left;border-radius:10px;font-size:16px}
+#d-lista .k{flex:none;width:22px;height:22px;margin-top:1px;border:2px solid #8f7aa8;border-radius:7px;display:grid;place-items:center;font-size:14px;line-height:1}
+#d-lista li.z .k{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+#d-lista li.z .tx{color:var(--mut);text-decoration:line-through}
+#d-lista .x{flex:none;width:40px;height:44px;background:none;border:0;color:#8f7aa8;font-size:20px;border-radius:10px;opacity:0}
+#d-lista li:hover .x,#d-lista .x:focus-visible{opacity:1}
+#d-lista .x:hover{color:var(--acc)}
+#d-info{color:var(--mut);margin:8px 8px}
+#d-form{display:flex;gap:8px;margin-top:12px}
+#d-nowe{flex:1}
+.nawig{display:flex;gap:4px}
+.nawig .btn{min-width:40px;font-size:18px;padding:4px 10px}
+#d-licznik{color:var(--acc);font:500 15px Inter,sans-serif;white-space:nowrap}
 #brama{height:100%;display:grid;place-items:center;text-align:center;padding:24px}
 #brama h1{font:600 44px/1.05 "Inter Tight",Inter,sans-serif;margin:0 0 10px}
 #brama h1 span{color:var(--acc)}
@@ -113,6 +130,7 @@ form#pisz{padding:12px 24px 18px}
 <div id="app" hidden>
   <aside>
     <div class="marka">BAZA<span>.</span></div>
+    <button class="um" type="button" id="b-dzis"><span class="av" style="background:#ff8fa3">✓</span><span><b>Dziś</b><small id="dzis-licznik">plan dnia</small></span></button>
     <div class="etyk">Umysły</div>
     <nav id="umysly" aria-label="Umysły"></nav>
     <div class="dol">
@@ -140,6 +158,20 @@ form#pisz{padding:12px 24px 18px}
         </div>
       </div>
     </form>
+  </main>
+  <main id="m-dzis" hidden>
+    <header>
+      <div class="nawig"><button class="btn" type="button" id="d-prev" aria-label="Poprzedni dzień">‹</button><button class="btn" type="button" id="d-next" aria-label="Następny dzień">›</button></div>
+      <div id="d-kto" style="flex:1"><b id="d-tyt" style="display:block;font:600 17px 'Inter Tight',Inter,sans-serif">Dziś</b><small id="d-data" style="color:var(--mut);font-size:13px"></small></div>
+      <span id="d-licznik"></span>
+      <button class="btn" type="button" id="d-tray" hidden>Pokaż w pasku menu</button>
+    </header>
+    <div style="flex:1;overflow:auto"><div class="lista">
+      <ul id="d-lista"></ul>
+      <p id="d-info" hidden></p>
+      <form id="d-form"><input id="d-nowe" class="pole-tekst" placeholder="Dodaj zadanie…" autocomplete="off" aria-label="Nowe zadanie"><button class="btn glowny" type="submit">Dodaj</button></form>
+      <p class="etyk">Plan układasz z Planistą; tutaj odhaczasz, dodajesz i usuwasz zadania. Zmiany trafiają do <code>asystenci/planista/dni/</code> i na GitHuba kilka sekund po ostatnim kliknięciu.</p>
+    </div></div>
   </main>
 </div>
 
@@ -222,7 +254,9 @@ async function pobierzZmiany() {
 }
 
 // Zapis wg CLAUDE.md, sekcja 4: walidator, commit tylko folderu umysłu, pull --rebase, push HEAD:main, do 3 prób.
-async function wyslijZmiany(sciezki, opis) {
+let kolejka = Promise.resolve();
+function wyslijZmiany(sciezki, opis) { const z = () => _wyslij(sciezki, opis); return (kolejka = kolejka.then(z, z)); }
+async function _wyslij(sciezki, opis) {
   stanSync('Zapisuję…');
   const py = await sh(`cd ${q(ROOT())} && python3 narzedzia/sprawdz_baze.py`).catch(e => ({code: 1, out: e.message}));
   if (py.code !== 0 && /BŁĄD/.test(py.out)) { stanSync('Walidator zgłosił błędy', true); return {ok: false, info: py.out}; }
@@ -266,14 +300,14 @@ async function wczytajUmysly() {
   rysujUmysly();
 }
 function rysujUmysly() {
-  $('#umysly').innerHTML = st.umysly.map(u => `<button class="um" type="button" data-id="${esc(u.id)}" aria-current="${st.akt?.id === u.id}">
+  $('#umysly').innerHTML = st.umysly.map(u => `<button class="um" type="button" data-id="${esc(u.id)}" aria-current="${!st.dzis && st.akt?.id === u.id}">
     <span class="av" style="background:${kolor(u.id)}">${esc(u.tytul[0].toUpperCase())}</span>
     <span><b>${esc(u.tytul)}</b><small>@${esc(u.id)}</small></span></button>`).join('') ||
     '<p class="etyk">Brak umysłów w .claude/skills/</p>';
 }
 async function wybierz(id) {
   const u = st.umysly.find(x => x.id === id); if (!u || st.zajety) return;
-  st.akt = u; st.msgs = []; st.plik = null; ls.set('baza.umysl', id);
+  st.akt = u; st.msgs = []; st.plik = null; ls.set('baza.umysl', id); pokazDzis(false);
   rysujUmysly();
   for (const e of [$('#h-av')]) { e.style.background = kolor(u.id); e.textContent = u.tytul[0].toUpperCase(); }
   $('#h-nazwa').textContent = u.tytul; $('#h-opis').textContent = u.opis;
@@ -290,7 +324,8 @@ async function kontekst(u) {
 ZASADY TEJ APLIKACJI (mają pierwszeństwo przed krokami technicznymi ze SKILL.md):
 - Masz narzędzia lista_plikow, czytaj_notatke, szukaj_w_mozgu i zapisz_plik. Działają tylko w Twoim mózgu: folderze ${b}/. Ścieżki podawaj względem niego, np. "dni/2026-12-21.md" albo "wiedza/kumikata.md". Czytaj tylko to, czego potrzebujesz; zacznij od INDEX.md poniżej.
 - Zapisujesz sam, narzędziem zapisz_plik, wszystko, co Twoja instrukcja każe zapisać (plan dnia, raport, notatki, INDEX.md). Najpierw ustal treść z właścicielem, potem zapisz i powiedz krótko, co zapisałeś. Aplikacja po Twojej odpowiedzi sama sprawdza BAZĘ, robi commit i push na GitHuba.
-- W aplikacji nie ma powłoki ani narzędzi widżetu (db_list, db_get, db_write): pomiń kroki z poleceniami (date, python3, git) i kroki o widżecie. Datę masz wyżej. Nie tłumacz się z braku tych narzędzi. Jeśli zmieniłeś plan dnia, dodaj jedno zdanie: „Widżet pokaże tę zmianę po następnej rozmowie ze mną w Claude Code.”
+- W aplikacji nie ma powłoki: pomiń kroki z poleceniami (date, python3, git). Datę masz wyżej. Nie tłumacz się z braku tych narzędzi.
+- Plan dnia zapisany w dni/RRRR-MM-DD.md właściciel widzi od razu w widoku „Dziś” i w pasku menu aplikacji, i tam odhacza zadania.
 - Na koniec rozmowy właściciel może kliknąć „Zapisz wiedzę”; wtedy wybierzesz z rozmowy trwałe wnioski.
 - Do mózgów innych umysłów nie masz dostępu.
 - Rozmawiasz po polsku, zwięźle, w Markdownie.
@@ -437,7 +472,7 @@ async function wyslij(tekst) {
     odp.pliki = [...zapisane]; zapisane = new Set(); rysujRozmowe(); zajety('Wysyłam na GitHuba…');
     const r = await wyslijZmiany([`asystenci/${st.akt.id}`], `${st.akt.id}: ${odp.pliki.join(', ')} (aplikacja)`);
     odp.syncOk = r.ok; if (!r.ok) odp.err = r.info.split('\n')[0];
-    st.ctx = await kontekst(st.akt);
+    st.ctx = await kontekst(st.akt); odswiezTray();
   }
   rysujRozmowe(); zajety('');
 }
@@ -573,12 +608,115 @@ async function klonuj() {
   w.textContent = r.code ? 'Nie udało się pobrać:\n' + r.out : 'Gotowe. Kliknij Zapisz.';
 }
 
+// ---------- Dziś (plan dnia Planisty z plików dni/) ----------
+const DNI = 'asystenci/planista/dni';
+const ZAD = /^- \[( |x|X)\] (.+?)\s*$/;
+const DNI_TYG = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
+const zData = s => { const [r, m, d] = s.split('-').map(Number); return new Date(r, m - 1, d); };
+function parsujDzien(t) {
+  const z = []; let w = false;
+  for (const l of t.split('\n')) {
+    if (l.startsWith('## ')) { w = l.slice(3).trim().toLowerCase() === 'zadania'; continue; }
+    if (l.startsWith('# ')) { w = false; continue; }
+    const m = w && l.match(ZAD); if (m) z.push({tekst: m[2], zrobione: m[1] !== ' '});
+  }
+  return z;
+}
+function wstawZadania(t, zad) {
+  const nowe = zad.filter(z => z.tekst.trim()).map(z => `- [${z.zrobione ? 'x' : ' '}] ${z.tekst.split(/\s+/).join(' ').trim()}`);
+  const wyn = []; let w = false, jest = false;
+  for (const l of t.replace(/\n$/, '').split('\n')) {
+    if (l.startsWith('## ') || l.startsWith('# ')) { w = l.startsWith('## ') && l.slice(3).trim().toLowerCase() === 'zadania'; wyn.push(l); if (w) { wyn.push(...nowe); jest = true; } continue; }
+    if (w && ZAD.test(l)) continue;
+    wyn.push(l);
+  }
+  if (!jest) { if (wyn.length && wyn.at(-1).trim()) wyn.push(''); wyn.push('## Zadania', ...nowe); }
+  return wyn.join('\n') + '\n';
+}
+const dz = {data: dzis(), zadania: [], jest: false};
+async function czytajDzien(d) { const t = await rd(`${DNI}/${d}.md`).catch(() => null); return {t, zadania: t == null ? [] : parsujDzien(t)}; }
+async function edytujDzien(d, f) {
+  const {t} = await czytajDzien(d);
+  const zad = t == null ? [] : parsujDzien(t);
+  f(zad);
+  const baza = t ?? `# ${d} (${DNI_TYG[zData(d).getDay()]})\n\n## Zadania\n\n## Notatki\n`;
+  await D.fs.mkdir(ROOT() + '/' + DNI, {recursive: true});
+  await D.fs.writeFile(`${ROOT()}/${DNI}/${d}.md`, wstawZadania(baza, zad), 'utf8');
+  if (d === dz.data) await wczytajDzien(d); else odswiezTray();
+  planujPush(d);
+}
+let timerPush = null;
+function planujPush(d) {
+  clearTimeout(timerPush); stanSync('Zmiany czekają na wysłanie…');
+  timerPush = setTimeout(async () => { timerPush = null; await wyslijZmiany([DNI], `planista: zadania dnia ${d} (aplikacja)`); }, 4000);
+}
+async function wczytajDzien(d) {
+  const {t, zadania} = await czytajDzien(d);
+  dz.data = d; dz.zadania = zadania; dz.jest = t != null;
+  const roz = Math.round((zData(d) - zData(dzis())) / 864e5);
+  $('#d-tyt').textContent = ({0: 'Dziś', 1: 'Jutro', '-1': 'Wczoraj'})[roz] || DNI_TYG[zData(d).getDay()].replace(/^./, c => c.toUpperCase());
+  $('#d-data').textContent = zData(d).toLocaleDateString('pl-PL', {weekday: 'long', day: 'numeric', month: 'long'});
+  const zr = zadania.filter(z => z.zrobione).length;
+  $('#d-licznik').textContent = zadania.length ? `${zr} / ${zadania.length}` : '';
+  $('#d-lista').innerHTML = zadania.map((z, i) => `<li class="${z.zrobione ? 'z' : ''}"><button class="t" type="button" data-i="${i}" aria-pressed="${z.zrobione}"><span class="k">${z.zrobione ? '✓' : ''}</span><span class="tx">${esc(z.tekst)}</span></button><button class="x" type="button" data-x="${i}" aria-label="Usuń: ${esc(z.tekst)}">×</button></li>`).join('');
+  const info = $('#d-info');
+  info.hidden = !!zadania.length;
+  info.textContent = !dz.jest ? (roz === 0 ? 'Brak planu na dziś. Porozmawiaj z Planistą albo dodaj zadanie.' : 'Brak planu na ten dzień.') : 'Brak zadań na ten dzień.';
+  odswiezTray();
+}
+function pokazDzis(tak) {
+  st.dzis = tak; $('main:not(#m-dzis)').hidden = tak; $('#m-dzis').hidden = !tak;
+  $('#b-dzis').setAttribute('aria-current', String(tak)); rysujUmysly();
+  if (tak) wczytajDzien(dz.data);
+}
+// Pasek menu: zadania na dziś, odhaczane jednym kliknięciem.
+let trayOk = false;
+function ikonaTray() {
+  const c = document.createElement('canvas'); c.width = c.height = 36; const x = c.getContext('2d');
+  x.fillStyle = '#000'; x.font = '700 30px Inter, system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('B', 17, 20);
+  return c.toDataURL('image/png');
+}
+async function odswiezTray() {
+  if (!trayOk) return;
+  const d = dzis(), {zadania} = await czytajDzien(d);
+  const zr = zadania.filter(z => z.zrobione).length;
+  $('#dzis-licznik').textContent = zadania.length ? `${zr} / ${zadania.length} na dziś` : 'plan dnia';
+  await D.tray.set({icon: ikonaTray(), title: zadania.length ? `${zr}/${zadania.length}` : '', toolTip: 'Zadania na dziś',
+    menu: [...(zadania.length ? zadania.map((z, i) => ({label: z.tekst.length > 60 ? z.tekst.slice(0, 59) + '…' : z.tekst, type: 'checkbox', checked: z.zrobione,
+      click: () => edytujDzien(d, l => { l[i].zrobione = !l[i].zrobione; }).catch(console.error)})) : [{label: 'Brak planu na dziś', enabled: false}]),
+      {type: 'separator'}, {label: 'Otwórz BAZA', click: () => { D.window.show(); pokazDzis(true); }}]}).catch(e => console.warn('tray', e));
+}
+async function wlaczTray(pytaj) {
+  if (!D.tray) return;
+  let s = await D.permissions.state('menu-bar').catch(() => 'unavailable');
+  if (s === 'prompt' && pytaj) s = (await D.permissions.request(['menu-bar']).catch(() => ({})))['menu-bar'];
+  trayOk = s === 'granted'; $('#d-tray').hidden = trayOk || s === 'unavailable';
+  if (trayOk) odswiezTray();
+}
+$('#b-dzis').addEventListener('click', () => { dz.data = dzis(); pokazDzis(true); });
+$('#d-prev').addEventListener('click', () => { const d = zData(dz.data); d.setDate(d.getDate() - 1); wczytajDzien(dzis(d)); });
+$('#d-next').addEventListener('click', () => { const d = zData(dz.data); d.setDate(d.getDate() + 1); wczytajDzien(dzis(d)); });
+$('#d-lista').addEventListener('click', e => {
+  const t = e.target.closest('.t'), x = e.target.closest('.x');
+  if (t) edytujDzien(dz.data, l => { const z = l[+t.dataset.i]; if (z) z.zrobione = !z.zrobione; });
+  if (x) edytujDzien(dz.data, l => { l.splice(+x.dataset.x, 1); });
+});
+$('#d-form').addEventListener('submit', e => { e.preventDefault(); const v = $('#d-nowe').value.split(/\s+/).join(' ').trim(); if (!v) return; $('#d-nowe').value = ''; edytujDzien(dz.data, l => { l.push({tekst: v, zrobione: false}); }); });
+$('#d-tray').addEventListener('click', () => wlaczTray(true));
+let ostatniPull = Date.now();
+addEventListener('focus', async () => {
+  if (!D?.fs || timerPush || st.zajety || Date.now() - ostatniPull < 60000) return;
+  ostatniPull = Date.now(); await pobierzZmiany(); if (st.dzis) wczytajDzien(dz.data); else odswiezTray();
+});
+setInterval(() => odswiezTray(), 10 * 60000);
+
 // ---------- Start ----------
 async function start() {
   $('#brama').hidden = true; $('#app').hidden = false;
   if (!(await D.fs.exists(ROOT() + '/.git').catch(() => false))) { st.umysly = []; rysujUmysly(); rysujRozmowe(); ustawienia('Nie widzę BAZY w folderze ' + st.katalog + '. Pobierz ją z GitHuba albo wskaż inny folder.'); return; }
   await pobierzZmiany();
   await wczytajUmysly();
+  await wlaczTray(false);
   const ost = ls.get('baza.umysl');
   if (st.umysly.length) await wybierz(st.umysly.some(u => u.id === ost) ? ost : st.umysly[0].id); else rysujRozmowe();
 }

@@ -51,6 +51,7 @@ const sprawdz = (n, ok, dane) => { console.log(ok ? 'ok  ' : 'FAIL', n, ok ? '' 
       fs: {readFile: f('readFile'), writeFile: f('writeFile'), appendFile: f('appendFile'), readdir: f('readdir'), exists: f('exists'), mkdir: f('mkdir')},
       childProcess: {exec: (c, o) => window.__exec(c, o)},
       permissions: {state: async () => 'granted', request: async () => ({}), manage: async () => {}},
+      tray: {set: async o => { window.__tray = o; return true; }, remove: async () => {}},
       os: {homedir: async () => homeDir}, app: {dock: {setIcon: async () => ({written: false})}},
       window: {setOptions: async () => ({applied: 'now'})}, install: {state: async () => 'installed'}
     };
@@ -82,8 +83,8 @@ const sprawdz = (n, ok, dane) => { console.log(ok ? 'ok  ' : 'FAIL', n, ok ? '' 
     window.claude = {use: async n => n === 'desktop' ? D : n === 'sample' ? S : null};
   }, home);
   await pg.goto(url);
-  await pg.waitForSelector('.um', {timeout: 15000});
-  const umysly = await pg.$$eval('.um', l => l.map(x => x.dataset.id));
+  await pg.waitForSelector('#umysly .um', {timeout: 15000});
+  const umysly = await pg.$$eval('#umysly .um', l => l.map(x => x.dataset.id));
   sprawdz('lista umysłów', JSON.stringify(umysly) === JSON.stringify(['kurier', 'planista', 'trener-judo']), umysly);
   sprawdz('stan synchronizacji', (await pg.textContent('#sync')).startsWith('Aktualne'), await pg.textContent('#sync'));
 
@@ -120,6 +121,31 @@ const sprawdz = (n, ok, dane) => { console.log(ok ? 'ok  ' : 'FAIL', n, ok ? '' 
   const log = sh(`git --git-dir="${zdalne}" log -1 --name-only --format=%s main`);
   sprawdz('commit na main w zdalnym repo', log.startsWith('trener-judo: notatka o kumikata (aplikacja)') && log.includes('wiedza/kumikata.md') && !log.includes('planista'), log);
   await pg.click('#p-stopka button');
+
+  // Dziś: plan z pliku Planisty, odhaczanie, dodawanie, usuwanie, push, pasek menu.
+  const dzien = (() => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; })();
+  const plikDnia = path.join(kat, 'asystenci/planista/dni', dzien + '.md');
+  fs.writeFileSync(plikDnia, `# ${dzien}\n\n## Zadania\n- [x] Sprzątanie\n- [ ] Vibe coding\n- [ ] Trening <b>judo</b>\n\n## Notatki\n- U rodziców.\n`);
+  await pg.click('#b-dzis');
+  await pg.waitForSelector('#d-lista li');
+  const li = () => pg.$$eval('#d-lista li', l => l.map(x => x.className + ':' + x.querySelector('.tx').textContent));
+  sprawdz('Dziś: wczytanie', JSON.stringify(await li()) === JSON.stringify(['z:Sprzątanie', ':Vibe coding', ':Trening <b>judo</b>']) && (await pg.textContent('#d-licznik')) === '1 / 3' && (await pg.textContent('#d-tyt')) === 'Dziś', await li());
+  await pg.click('#d-lista li:nth-child(2) .t'); await pg.waitForTimeout(150);
+  await pg.click('#d-lista li:nth-child(1) .x'); await pg.waitForTimeout(150);
+  await pg.fill('#d-nowe', '  Spacer   z psem '); await pg.press('#d-nowe', 'Enter'); await pg.waitForTimeout(200);
+  sprawdz('Dziś: zmiany w widoku', JSON.stringify(await li()) === JSON.stringify(['z:Vibe coding', ':Trening <b>judo</b>', ':Spacer z psem']), await li());
+  const tekst = fs.readFileSync(plikDnia, 'utf8');
+  sprawdz('Dziś: plik', tekst.includes('- [x] Vibe coding\n- [ ] Trening <b>judo</b>\n- [ ] Spacer z psem\n') && !tekst.includes('Sprzątanie') && tekst.includes('## Notatki\n- U rodziców.'), tekst);
+  const tray = await pg.evaluate(() => window.__tray);
+  sprawdz('Dziś: pasek menu', tray?.title === '1/3' && tray.menu[0].label === 'Vibe coding' && tray.menu[0].checked === true, tray && {title: tray.title, m: tray.menu.map(m => m.label)});
+  await pg.waitForTimeout(6000);
+  const log2 = sh(`git --git-dir="${zdalne}" log -1 --name-only --format=%s main`);
+  sprawdz('Dziś: push', log2.startsWith(`planista: zadania dnia ${dzien} (aplikacja)`) && log2.includes(`dni/${dzien}.md`), log2);
+  if (process.argv[3]) await pg.screenshot({path: process.argv[3]});
+  await pg.click('#d-next'); await pg.waitForTimeout(200);
+  sprawdz('Dziś: jutro bez planu', (await pg.textContent('#d-tyt')) === 'Jutro' && (await pg.textContent('#d-info')) === 'Brak planu na ten dzień.', await pg.textContent('#d-info'));
+  await pg.click('.um[data-id="planista"]');
+  sprawdz('powrót do czatu', !(await pg.isVisible('#m-dzis')) && (await pg.textContent('#h-nazwa')) === 'Planista');
 
   await pg.click('#b-diag');
   await pg.waitForFunction(() => /Wszystko|Część/.test(document.querySelector('#p-opis').textContent), null, {timeout: 30000});
