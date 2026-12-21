@@ -6,7 +6,7 @@ Wszystko inne (wstęp, notatki, zagnieżdżone punkty) jest ignorowane.
 Użycie:
   python3 narzedzia/plan_dnia.py <plik>                 → wypisuje JSON dla widżetu.
   python3 narzedzia/plan_dnia.py <plik> --z-widzetu <json>
-      → wpisuje do pliku zadania z widżetu (JSON `plan/dzis` z pliku albo `-` = stdin).
+      → wpisuje do pliku zadania z widżetu (JSON dokumentu `dni/RRRR-MM-DD` z pliku albo `-` = stdin).
         Podmienia tylko pozycje `- [ ]` / `- [x]` w `## Zadania`; reszta pliku zostaje.
 """
 from __future__ import annotations

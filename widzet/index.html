@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BAZA — dziś</title>
-<meta name="claude:search" content="Mały widżet z listą zadań na dziś, ustalonych rano z asystentem planującym. Pokazuje datę i zadania; można je odhaczać, dodawać i usuwać. Ciemne, kompaktowe okienko do paska menu, w stylu listy to-do.">
+<meta name="claude:search" content="Mały widżet z listą zadań na dziś i inne dni, ustalonych z asystentem planującym. Strzałkami przechodzi się między dniami; zadania można odhaczać, dodawać i usuwać. Ciemne, kompaktowe okienko do paska menu, w stylu listy to-do.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -12,7 +12,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 main{max-width:520px;margin:0 auto;padding:20px 18px 24px}
-header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:14px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:14px}
 h1{font:300 34px/1.05 "Inter Tight",Inter,sans-serif;margin:0}
 #data{color:var(--mut);font-size:14px}
 #licznik{color:var(--acc);font:500 15px Inter,sans-serif;white-space:nowrap}
@@ -37,13 +37,23 @@ form[hidden]{display:none}
 #info b{color:var(--acc);font-weight:500}
 #blad{color:var(--acc);font-size:14px;margin:8px 4px 0}
 footer{margin-top:18px;color:#7d6a8d;font-size:13px}
+nav{display:flex;align-items:center;gap:4px}
+nav button{width:44px;height:44px;background:none;border:1px solid var(--line);border-radius:10px;color:var(--ink);font-size:20px;line-height:1;cursor:pointer}
+nav button:hover{border-color:var(--dusk)}
+#naDzis{width:auto;padding:0 12px;font:500 14px Inter,sans-serif;color:var(--acc)}
+#naDzis[hidden]{display:none}
+.tyt{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 </style>
 </head>
 <body>
 <main>
   <header>
-    <div><h1>Dziś</h1><div id="data"></div></div>
-    <div id="licznik"></div>
+    <div><div class="tyt"><h1 id="tytul">Dziś</h1><span id="licznik"></span></div><div id="data"></div></div>
+    <nav>
+      <button id="naDzis" type="button" hidden>Dziś</button>
+      <button id="wstecz" type="button" aria-label="Poprzedni dzień">‹</button>
+      <button id="dalej" type="button" aria-label="Następny dzień">›</button>
+    </nav>
   </header>
   <ul id="lista"></ul>
   <p id="info">Ładowanie planu…</p>
@@ -56,38 +66,48 @@ footer{margin-top:18px;color:#7d6a8d;font-size:13px}
 </main>
 <script>
 {
+  // Każdy dzień to osobny dokument bazy: dni/RRRR-MM-DD = {data, zadania: [{tekst, zrobione}]}.
   const $ = id => document.getElementById(id);
-  const dzisiaj = () => {
-    const d = new Date();
-    const p = n => String(n).padStart(2, "0");
-    return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
-  };
-  const ladnaData = () => new Date().toLocaleDateString("pl-PL", {weekday: "long", day: "numeric", month: "long"});
-  let ostatni = null;      // ostatni zapisany stan z bazy
-  let lokalny = null;      // stan widoczny (z niezapisanymi zmianami)
-  let wczytano = false;    // czy są jakiekolwiek dane do pokazania
-  let zSerwera = false;    // edycja dopiero po świeżych danych z serwera (nie z cache)
-  let doc = null;
-  let zapisuje = false, czeka = false;
+  const p2 = n => String(n).padStart(2, "0");
+  const naTekst = d => d.getFullYear() + "-" + p2(d.getMonth() + 1) + "-" + p2(d.getDate());
+  const dzisiaj = () => naTekst(new Date());
+  const naDate = t => { const [r, m, d] = t.split("-").map(Number); return new Date(r, m - 1, d); };
+  const przesun = (t, o) => { const d = naDate(t); d.setDate(d.getDate() + o); return naTekst(d); };
+  const roznica = t => Math.round((naDate(t) - naDate(dzisiaj())) / 864e5);
+  const nazwa = t => ({"-1": "Wczoraj", "0": "Dziś", "1": "Jutro"})[roznica(t)]
+    || naDate(t).toLocaleDateString("pl-PL", {weekday: "long"}).replace(/^./, c => c.toUpperCase());
 
-  const zadaniaDzis = rec => rec && rec.data === dzisiaj() && Array.isArray(rec.zadania)
+  let db = null;
+  let wybrany = dzisiaj();
+  let sledzDzis = true;    // po północy przejdź na nowy dzień, jeśli oglądamy „dziś”
+  let odpisz = null;       // wyłącza nasłuch poprzedniego dnia
+  let ostatni = null;      // ostatni zapisany stan wybranego dnia
+  let lokalny = null;      // stan na ekranie (z niezapisanymi zmianami)
+  let wczytano = false, zSerwera = false;
+  let zapisuje = false, czeka = false, zapisDnia = null;
+
+  const zadaniaZ = rec => rec && rec.data === wybrany && Array.isArray(rec.zadania)
     ? rec.zadania.map(z => ({tekst: String(z.tekst ?? ""), zrobione: !!z.zrobione})) : null;
 
   function rysuj() {
-    $("data").textContent = ladnaData();
+    $("tytul").textContent = nazwa(wybrany);
+    $("data").textContent = naDate(wybrany).toLocaleDateString("pl-PL", {weekday: "long", day: "numeric", month: "long"});
+    $("naDzis").hidden = wybrany === dzisiaj();
     const lista = $("lista"), info = $("info");
     lista.replaceChildren();
     $("licznik").textContent = "";
-    $("formularz").hidden = !(zSerwera && doc);
-    const zadania = zadaniaDzis(lokalny);
-    if (!wczytano) return;
-    if (!zadania) {
-      info.innerHTML = "Brak planu na dziś. <b>Porozmawiaj z Planistą</b> albo dodaj zadanie.";
-      info.hidden = false;
-      return;
-    }
-    if (!zadania.length) {
-      info.textContent = "Brak zadań na dziś.";
+    $("formularz").hidden = !(zSerwera && db);
+    if (!wczytano) { info.textContent = "Ładowanie planu…"; info.hidden = false; return; }
+    const zadania = zadaniaZ(lokalny);
+    if (!zadania || !zadania.length) {
+      info.replaceChildren();
+      if (!zadania && wybrany === dzisiaj()) {
+        const b = document.createElement("b");
+        b.textContent = "Porozmawiaj z Planistą";
+        info.append("Brak planu na dziś. ", b, " albo dodaj zadanie.");
+      } else {
+        info.textContent = "Brak zadań na ten dzień.";
+      }
       info.hidden = false;
       return;
     }
@@ -122,10 +142,10 @@ footer{margin-top:18px;color:#7d6a8d;font-size:13px}
 
   // Zmiana listy: od razu na ekranie, zapis w tle (jeden naraz; kolejne zmiany łączą się w jeden zapis).
   function zmien(fn) {
-    if (!zSerwera || !doc) return;
-    const zadania = zadaniaDzis(lokalny) || [];
+    if (!zSerwera || !db) return;
+    const zadania = zadaniaZ(lokalny) || [];
     fn(zadania);
-    lokalny = {data: dzisiaj(), zadania};
+    lokalny = {data: wybrany, zadania};
     rysuj();
     zapisz();
   }
@@ -136,18 +156,66 @@ footer{margin-top:18px;color:#7d6a8d;font-size:13px}
     try {
       do {
         czeka = false;
-        const dane = {data: lokalny.data, zadania: lokalny.zadania.map(z => ({tekst: z.tekst, zrobione: z.zrobione}))};
-        await doc.set(dane);
-      } while (czeka);
+        const rec = lokalny;
+        zapisDnia = rec.data;
+        await db.doc("dni/" + rec.data).set({data: rec.data, zadania: rec.zadania.map(z => ({tekst: z.tekst, zrobione: z.zrobione}))});
+      } while (czeka && lokalny);
       pokazBlad("");
     } catch (e) {
       pokazBlad("Nie udało się zapisać zmian. Spróbuj jeszcze raz.");
-      lokalny = ostatni;
-      rysuj();
+      if (zapisDnia === wybrany) { lokalny = ostatni; rysuj(); }
     } finally {
-      zapisuje = false;
+      zapisuje = false; czeka = false;
+      // W trakcie zapisu mógł przyjść świeży stan innego dnia: pokaż go.
+      if (!lokalny || lokalny.data !== wybrany) { lokalny = ostatni; rysuj(); }
     }
   }
+
+  const limit = { id: null };
+  function otworzDzien(t) {
+    if (odpisz) { try { odpisz(); } catch (e) {} odpisz = null; }
+    wybrany = t;
+    ostatni = lokalny = null;
+    wczytano = zSerwera = false;
+    pokazBlad("");
+    rysuj();
+    if (!db) return;
+    clearTimeout(limit.id);
+    limit.id = setTimeout(() => {
+      if (!wczytano && wybrany === t) { $("info").textContent = "Nie udało się wczytać planu. Otwórz widżet ponownie za chwilę."; }
+    }, 10000);
+    const wynik = db.doc("dni/" + t).onSnapshot(snap => {
+      if (wybrany !== t) return;
+      const zCache = !!(snap.metadata && snap.metadata.fromCache);
+      if (zCache && !snap.exists) return;   // pusty cache nie znaczy, że nic nie ma
+      clearTimeout(limit.id);
+      ostatni = snap.exists ? snap.data() : null;
+      wczytano = true;
+      if (!zCache) zSerwera = true;
+      if (!zapisuje) lokalny = ostatni;
+      rysuj();
+    }, () => {
+      if (wybrany !== t) return;
+      clearTimeout(limit.id);
+      $("info").textContent = "Nie udało się wczytać planu.";
+    });
+    odpisz = typeof wynik === "function" ? wynik : null;
+  }
+
+  function idzDo(t) {
+    if (t === wybrany) return;
+    sledzDzis = t === dzisiaj();
+    otworzDzien(t);
+  }
+
+  $("wstecz").addEventListener("click", () => idzDo(przesun(wybrany, -1)));
+  $("dalej").addEventListener("click", () => idzDo(przesun(wybrany, 1)));
+  $("naDzis").addEventListener("click", () => idzDo(dzisiaj()));
+  document.addEventListener("keydown", e => {
+    if (e.target === $("nowe")) return;
+    if (e.key === "ArrowLeft") idzDo(przesun(wybrany, -1));
+    if (e.key === "ArrowRight") idzDo(przesun(wybrany, 1));
+  });
 
   $("formularz").addEventListener("submit", e => {
     e.preventDefault();
@@ -159,30 +227,18 @@ footer{margin-top:18px;color:#7d6a8d;font-size:13px}
   });
 
   rysuj();
-  // Odśwież co 2 minuty (zmiana dnia o północy).
-  setInterval(() => { if (document.activeElement !== $("nowe")) rysuj(); }, 120000);
+  // Co 2 minuty: nowa nazwa dnia po północy; jeśli oglądaliśmy „dziś”, przejdź na nowy dzień.
+  setInterval(() => {
+    if (document.activeElement === $("nowe")) return;
+    if (sledzDzis && wybrany !== dzisiaj() && !zapisuje) otworzDzien(dzisiaj()); else rysuj();
+  }, 120000);
 
-  const limit = setTimeout(() => {
-    if (!wczytano) { $("info").textContent = "Nie udało się wczytać planu. Otwórz widżet ponownie za chwilę."; }
-  }, 10000);
+  limit.id = setTimeout(() => { if (!db) $("info").textContent = "Nie udało się wczytać planu. Otwórz widżet ponownie za chwilę."; }, 10000);
 
   (async () => {
-    const db = window.claude && window.claude.use ? await window.claude.use("db") : null;
-    if (!db) { clearTimeout(limit); $("info").textContent = "Widżet działa tylko po zalogowaniu w Claude."; return; }
-    doc = db.doc("plan/dzis");
-    doc.onSnapshot(snap => {
-      const zCache = !!(snap.metadata && snap.metadata.fromCache);
-      if (zCache && !snap.exists) return;   // pusty cache nie znaczy, że nic nie ma
-      clearTimeout(limit);
-      ostatni = snap.exists ? snap.data() : null;
-      wczytano = true;
-      if (!zCache) zSerwera = true;
-      if (!zapisuje) lokalny = ostatni;
-      rysuj();
-    }, () => {
-      clearTimeout(limit);
-      $("info").textContent = "Nie udało się wczytać planu.";
-    });
+    db = window.claude && window.claude.use ? await window.claude.use("db") : null;
+    if (!db) { clearTimeout(limit.id); $("info").textContent = "Widżet działa tylko po zalogowaniu w Claude."; return; }
+    otworzDzien(wybrany);
   })();
 }
 </script>
