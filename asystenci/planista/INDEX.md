@@ -1,6 +1,6 @@
 # Planista — mapa mózgu
 
-- [[cele]] — cele długoterminowe właściciela (rok, kwartał)
+- [[cele]] — cele właściciela: praca/zarobki (kurier + fundacja AI), zdrowie i sport; jednostka pracy = 1,5 h
 - [[skrzynka]] — wiadomości od innych asystentów
 - `tygodnie/RRRR-Www.md` — plan i przegląd tygodnia (np. `2026-W52.md`)
 - `dni/RRRR-MM-DD.md` — zadania dnia (źródło dla widżetu)
