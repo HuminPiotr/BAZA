@@ -34,7 +34,7 @@ aside>*{app-region:no-drag}
 .dol{display:grid;gap:4px;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
 .dol button{background:none;border:0;border-radius:8px;padding:8px;text-align:left;color:var(--mut)}
 .dol button:hover{background:#2c1d37;color:var(--ink)}
-main{display:flex;flex-direction:column;height:100%}
+main{display:flex;flex-direction:column;height:100%;min-height:0;min-width:0;overflow:hidden}
 header{display:flex;align-items:center;gap:12px;padding:14px 24px;border-bottom:1px solid var(--line);min-height:68px;app-region:drag}
 header>*{app-region:no-drag}
 header .av{width:40px;height:40px;font-size:18px}
@@ -47,7 +47,7 @@ header .av{width:40px;height:40px;font-size:18px}
 .btn:hover{border-color:var(--dim)}
 .btn.glowny{background:var(--acc);border-color:var(--acc);color:#1a0f1f;font-weight:600}
 .btn:disabled{opacity:.5;cursor:default}
-#rozmowa{flex:1;overflow:auto;padding:24px}
+#rozmowa{flex:1;min-height:0;overflow:auto;padding:24px}
 .wiad{max-width:760px;margin:0 auto 18px}
 .wiad .kto{font-size:12.5px;color:var(--dim);margin-bottom:4px}
 .wiad.ty .tresc{background:var(--card);border-radius:12px;padding:10px 14px;white-space:pre-wrap}
@@ -186,6 +186,7 @@ form#pisz{padding:12px 24px 18px}
       <div id="kto"><b id="h-nazwa"></b><small id="h-opis"></small></div>
       <span id="sync"></span>
       <button class="btn" type="button" id="b-zrodlo">Dodaj źródło</button>
+      <button class="btn" type="button" id="b-historia">Historia</button>
       <button class="btn" type="button" id="b-nowa">Nowa rozmowa</button>
       <button class="btn glowny" type="button" id="b-zapisz">Zapisz wiedzę</button>
     </header>
@@ -371,6 +372,7 @@ function rysujUmysly() {
 }
 async function wybierz(id) {
   const u = st.umysly.find(x => x.id === id); if (!u || st.zajety) return;
+  if (st.akt?.id !== id) zrzucRozmowe();
   st.akt = u; st.msgs = []; st.plik = null; st.zrodlo = false; ls.set('baza.umysl', id); pokazDzis(false);
   rysujUmysly();
   for (const e of [$('#h-av')]) { e.style.background = kolor(u.id); e.textContent = u.tytul[0].toUpperCase(); }
@@ -469,8 +471,10 @@ function narzedzia(u) {
 }
 
 // ---------- Rozmowa ----------
-function rysujRozmowe() {
+// Przewija na dół tylko, gdy ktoś już był na dole albo właśnie wysłał wiadomość; inaczej zostawia pozycję.
+function rysujRozmowe(naDol = false) {
   const u = st.akt, el = $('#rozmowa');
+  const byl = el.scrollHeight - el.scrollTop - el.clientHeight < 80, gora = el.scrollTop;
   if (!u) { el.innerHTML = '<div class="pusto"><h2>Wybierz umysł</h2><p>Lista umysłów jest po lewej.</p></div>'; return; }
   if (!st.msgs.length) {
     el.innerHTML = `<div class="pusto"><div class="av" style="background:${kolor(u.id)}">${esc(u.tytul[0].toUpperCase())}</div>
@@ -486,7 +490,7 @@ function rysujRozmowe() {
       .map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || s.url)}</a>`).join('') + '</div>';
     return `<div class="wiad ${m.role === 'user' ? 'ty' : 'on'}" data-i="${i}"><div class="kto">${esc(kto)}</div><div class="tresc">${tresc}</div></div>`;
   }).join('');
-  el.scrollTop = el.scrollHeight;
+  el.scrollTop = naDol || byl ? el.scrollHeight : gora;
 }
 function transkrypt() {
   return st.msgs.filter(m => m.text).map(m => `## ${m.role === 'user' ? 'Ty' : st.akt.tytul}\n\n${m.text}`).join('\n\n');
@@ -505,7 +509,7 @@ function komunikat(e) {
 }
 function zajety(t) {
   st.zajety = !!t; $('#stan').textContent = t || '';
-  for (const b of ['#wyslij', '#b-zapisz', '#b-nowa', '#b-sync', '#b-zrodlo']) $(b).disabled = !!t;
+  for (const b of ['#wyslij', '#b-zapisz', '#b-nowa', '#b-sync', '#b-zrodlo', '#b-historia']) $(b).disabled = !!t;
 }
 async function wyslij(tekst) {
   tekst = tekst.trim(); if (!tekst || st.zajety) return;
@@ -519,7 +523,7 @@ async function wyslij(tekst) {
   const web = $('#siec').checked;
   st.msgs.push({role: 'user', text: tekst});
   const odp = {role: 'assistant', text: ''}; st.msgs.push(odp);
-  rysujRozmowe(); zajety(web ? 'Szukam w sieci…' : 'Myślę…');
+  rysujRozmowe(true); zajety(web ? 'Szukam w sieci…' : 'Myślę…');
   let hist = st.msgs.slice(0, -1).filter(x => x.text).slice(-40).map(x => ({role: x.role, content: x.text}));
   while (hist.length && hist[0].role !== 'user') hist.shift();
   const input = [{role: 'user', content: st.ctx}, {role: 'assistant', content: 'Rozumiem. Jestem gotów.'}, ...hist];
@@ -532,6 +536,7 @@ async function wyslij(tekst) {
     if (r.truncated) odp.text += '\n\n_(odpowiedź ucięta)_';
   } catch (e) { odp.err = komunikat(e); if (e?.text) odp.text = e.text; }
   await zapiszRozmowe().catch(e => console.warn('zapis rozmowy', e));
+  planujZapisRozmowy();
   if (zapisane.size) {
     odp.pliki = [...zapisane]; zapisane = new Set(); rysujRozmowe(); zajety('Wysyłam na GitHuba…');
     const r = await wyslijZmiany([`asystenci/${st.akt.id}`], `${st.akt.id}: ${odp.pliki.join(', ')} (aplikacja)`);
@@ -540,6 +545,43 @@ async function wyslij(tekst) {
   }
   rysujRozmowe(); zajety('');
 }
+
+// ---------- Historia rozmów (asystenci/<id>/rozmowy/) ----------
+let timerRozmowy = null;
+function planujZapisRozmowy() { clearTimeout(timerRozmowy); timerRozmowy = setTimeout(zrzucRozmowe, 60000); }
+function zrzucRozmowe() {
+  clearTimeout(timerRozmowy); timerRozmowy = null;
+  const u = st.akt, plik = st.plik; if (!u || !plik || !D?.fs) return;
+  return wyslijZmiany([plik], `${u.id}: zapis rozmowy (aplikacja)`).catch(console.warn);
+}
+function parsujRozmowe(t, u) {
+  const msgs = []; let akt = null;
+  for (const l of t.replace(/\n$/, '').split('\n')) {
+    if (l === '## Ty' || l === '## ' + u.tytul) { akt = {role: l === '## Ty' ? 'user' : 'assistant', linie: []}; msgs.push(akt); continue; }
+    if (akt) akt.linie.push(l);
+  }
+  return msgs.map(m => ({role: m.role, text: m.linie.join('\n').trim()})).filter(m => m.text);
+}
+async function historia() {
+  const u = st.akt; if (!u || st.zajety) return;
+  const kat = `asystenci/${u.id}/rozmowy`;
+  const pliki = (await D.fs.readdir(ROOT() + '/' + kat).catch(() => [])).filter(e => e.isFile && /^\d{4}-\d\d-\d\d-\d{4}\.md$/.test(e.name)).map(e => e.name).sort().reverse().slice(0, 60);
+  const wpisy = await Promise.all(pliki.map(async n => {
+    const m = parsujRozmowe(await rdOr(`${kat}/${n}`), u);
+    return {n, pyt: m.find(x => x.role === 'user')?.text || '(pusta)', ile: m.length};
+  }));
+  panel('Historia rozmów', wpisy.length ? `Rozmowy z umysłem ${u.tytul}. Kliknij, żeby otworzyć i kontynuować.` : 'Nie ma jeszcze zapisanych rozmów z tym umysłem.',
+    `<div style="display:grid;gap:6px">${wpisy.map(w => `<button class="btn hist" type="button" data-n="${esc(w.n)}" style="text-align:left;white-space:normal">
+      <small style="color:var(--dim)">${esc(w.n.slice(0, 10))} ${esc(w.n.slice(11, 13))}:${esc(w.n.slice(13, 15))} · ${w.ile} wiad.</small><br>${esc(w.pyt.split('\n')[0].slice(0, 140))}</button>`).join('')}</div>`,
+    [['Zamknij', zamknij, true]]);
+  $('#p-srodek').querySelectorAll('.hist').forEach(b => b.addEventListener('click', async () => {
+    await zrzucRozmowe();
+    const t = await rdOr(`${kat}/${b.dataset.n}`);
+    st.msgs = parsujRozmowe(t, u); st.plik = `${kat}/${b.dataset.n}`; st.zrodlo = false;
+    zamknij(); rysujRozmowe(true);
+  }));
+}
+$('#b-historia').addEventListener('click', historia);
 
 // ---------- Panel ----------
 function panel(tyt, opis, srodek, przyciski) {
@@ -1087,7 +1129,7 @@ function brama(tekst, przycisk, f) {
 $('#pisz').addEventListener('submit', e => { e.preventDefault(); const t = $('#wiad').value; $('#wiad').value = ''; wyslij(t); });
 $('#wiad').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#pisz').requestSubmit(); } });
 $('#umysly').addEventListener('click', e => { const b = e.target.closest('.um'); if (b) wybierz(b.dataset.id); });
-$('#b-nowa').addEventListener('click', () => { if (!st.zajety && st.akt) { st.msgs = []; st.plik = null; st.zrodlo = false; rysujRozmowe(); $('#wiad').focus(); } });
+$('#b-nowa').addEventListener('click', () => { if (!st.zajety && st.akt) { zrzucRozmowe(); st.msgs = []; st.plik = null; st.zrodlo = false; rysujRozmowe(); $('#wiad').focus(); } });
 $('#b-zapisz').addEventListener('click', zapiszWiedze);
 $('#b-diag').addEventListener('click', diagnostyka);
 $('#b-ust').addEventListener('click', () => ustawienia());

@@ -71,6 +71,7 @@ const sprawdz = (n, ok, dane) => { console.log(ok ? 'ok  ' : 'FAIL', n, ok ? '' 
         window.__narz.push(await t.zapisz_plik.execute({sciezka: 'skrzynka.md', tresc: 'x', tryb: 'zastap'}).then(() => 'PRZECIEK', e => 'zablokowane'));
       }
       o.onText?.({text: 'Pracuję…', delta: ''});
+      if (/długą/.test(input.at(-1)?.content)) return {text: Array.from({length: 120}, (_, i) => 'Akapit ' + i + ' długiej odpowiedzi.').join('\n\n'), truncated: false};
       return {text: '## Rada\n\n**Kumikata**: łap rękaw *wcześniej*.\n\n- punkt <img src=x onerror="window.__xss=1">\n- [[wiedza/kumikata]]\n\nKliknij „Zapisz wiedzę”.', truncated: false};
     };
     S.json = async (input, o) => {
@@ -153,6 +154,30 @@ const sprawdz = (n, ok, dane) => { console.log(ok ? 'ok  ' : 'FAIL', n, ok ? '' 
   const lg2 = fs.readFileSync(path.join(kat, 'asystenci/trener-judo/log.md'), 'utf8');
   sprawdz('źródło: log.md ma wpis ingest', lg2.includes(`## [${dz0}] ingest | notatka o kumikata\n`), lg2);
   await pg.click('#p-stopka button');
+
+  // Długa odpowiedź da się przewinąć.
+  await pg.fill('#wiad', 'Napisz długą odpowiedź'); await pg.press('#wiad', 'Enter');
+  await pg.waitForFunction(() => !document.querySelector('#wyslij').disabled && /Akapit 119/.test(document.querySelector('#rozmowa').textContent), null, {timeout: 30000});
+  const scr = await pg.evaluate(() => { const e = document.querySelector('#rozmowa'); const r = {sh: e.scrollHeight, ch: e.clientHeight, dol: Math.abs(e.scrollHeight - e.clientHeight - e.scrollTop) < 4}; e.scrollTop = 0; r.gora = e.scrollTop === 0; return r; });
+  sprawdz('czat: długa odpowiedź przewija się', scr.sh > scr.ch && scr.ch < 760 && scr.dol && scr.gora, scr);
+  // Historia: zapis na GitHubie i ponowne otwarcie.
+  await pg.click('#b-nowa'); await pg.waitForTimeout(200);
+  await pg.waitForFunction(() => !/Zapisuję/.test(document.querySelector('#sync').textContent), null, {timeout: 30000});
+  const plikH = fs.readdirSync(path.join(kat, 'asystenci/trener-judo/rozmowy')).sort().at(-1);
+  const zdalH = sh(`git --git-dir="${zdalne}" show main:asystenci/trener-judo/rozmowy/${plikH}`);
+  sprawdz('historia: rozmowa na GitHubie', zdalH.includes('Akapit 119') && zdalH.includes('Jak poprawić kumikata?'), zdalH.slice(0, 300));
+  await pg.click('#b-historia'); await pg.waitForSelector('#panel:not([hidden]) .hist');
+  const hist = await pg.$$eval('.hist', l => l.map(x => x.textContent));
+  sprawdz('historia: lista', (await pg.textContent('#p-tyt')) === 'Historia rozmów' && hist.length >= 1 && hist[0].includes('Jak poprawić kumikata?'), hist);
+  const ileRozm = fs.readdirSync(path.join(kat, 'asystenci/trener-judo/rozmowy')).length;
+  await pg.click('.hist >> nth=0'); await pg.waitForTimeout(300);
+  const wiad = await pg.$$eval('.wiad', l => l.map(x => x.className + ':' + x.textContent.slice(0, 40)));
+  sprawdz('historia: otwarcie', (await pg.isHidden('#panel')) && wiad.length >= 4 && wiad[0].includes('Jak poprawić kumikata?') && wiad.some(x => x.includes('Napisz długą odpowiedź')) && (await pg.textContent('.wiad.on')).includes('Kumikata'), wiad);
+  await pg.fill('#wiad', 'Kontynuuję starą rozmowę'); await pg.press('#wiad', 'Enter');
+  await pg.waitForFunction(() => !document.querySelector('#wyslij').disabled && /Kontynuuję/.test(document.querySelector('#rozmowa').textContent), null, {timeout: 30000});
+  const pliki = fs.readdirSync(path.join(kat, 'asystenci/trener-judo/rozmowy')).sort();
+  const ostatnia = await pg.evaluate(() => window.__wywolania.filter(w => !w.json && Array.isArray(w.input)).at(-1).input.map(x => x.content.slice(0, 30)));
+  sprawdz('historia: kontynuacja w tym samym pliku', pliki.length === ileRozm && pliki.some(p => fs.readFileSync(path.join(kat, 'asystenci/trener-judo/rozmowy', p), 'utf8').includes('Kontynuuję starą rozmowę') && fs.readFileSync(path.join(kat, 'asystenci/trener-judo/rozmowy', p), 'utf8').includes('Jak poprawić kumikata?')) && ostatnia.some(x => x.startsWith('Jak poprawić kumikata?')), [pliki, ostatnia]);
 
   // Dziś: plan z pliku Planisty z wagą, obszarem i projektem.
   const dzien = (() => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; })();

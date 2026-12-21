@@ -30,7 +30,9 @@ Czat z umysłami w osobnym oknie, w ramach subskrypcji Claude: https://claude.ai
 4. **Diagnostyka** sprawdza, czy wszystko działa; raport można skopiować i wkleić Claude.
 
 Wybierasz umysł z listy albo piszesz `@trener-judo …`. Na koniec **Zapisz wiedzę**: umysł proponuje notatki,
-Ty je zatwierdzasz, a aplikacja zapisuje je i wysyła na `main`. Rozmowy lądują w `asystenci/<nazwa>/rozmowy/`.
+Ty je zatwierdzasz, a aplikacja zapisuje je i wysyła na `main`. Rozmowy lądują w `asystenci/<nazwa>/rozmowy/`
+(na GitHub trafiają minutę po ostatniej odpowiedzi albo przy zmianie umysłu); **Historia** otwiera dawne rozmowy
+i pozwala je kontynuować.
 
 **Dodaj źródło** (w nagłówku czatu): wklej link do YouTube albo strony, albo wybierz PDF, .txt lub .md. Aplikacja zapisuje
 tekst bez zmian w `zrodla/` umysłu (skrypt `narzedzia/dodaj_zrodlo.py`), wysyła go na `main` i prosi umysł o Ingest.
