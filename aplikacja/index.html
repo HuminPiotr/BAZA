@@ -288,8 +288,10 @@ async function kontekst(u) {
   return `Jesteś umysłem „${u.tytul}” w aplikacji BAZA właściciela. Teraz jest ${teraz} (Europe/Warsaw).
 
 ZASADY TEJ APLIKACJI (mają pierwszeństwo przed krokami technicznymi ze SKILL.md):
-- Masz narzędzia lista_plikow, czytaj_notatke i szukaj_w_mozgu. Widzą tylko Twój mózg: folder ${b}/. Ścieżki podawaj względem niego, np. "wiedza/kumikata.md". Czytaj tylko to, czego potrzebujesz; zacznij od INDEX.md poniżej.
-- Sam nie zapisujesz plików i nie robisz commitów: pomiń kroki o zapisie, commicie i pushu. Gdy w rozmowie pojawi się coś trwałego (nowy fakt, decyzja, raport, wiedza), powiedz na końcu jednym zdaniem, że warto kliknąć „Zapisz wiedzę”. Wtedy zaproponujesz pliki do zapisu.
+- Masz narzędzia lista_plikow, czytaj_notatke, szukaj_w_mozgu i zapisz_plik. Działają tylko w Twoim mózgu: folderze ${b}/. Ścieżki podawaj względem niego, np. "dni/2026-12-21.md" albo "wiedza/kumikata.md". Czytaj tylko to, czego potrzebujesz; zacznij od INDEX.md poniżej.
+- Zapisujesz sam, narzędziem zapisz_plik, wszystko, co Twoja instrukcja każe zapisać (plan dnia, raport, notatki, INDEX.md). Najpierw ustal treść z właścicielem, potem zapisz i powiedz krótko, co zapisałeś. Aplikacja po Twojej odpowiedzi sama sprawdza BAZĘ, robi commit i push na GitHuba.
+- W aplikacji nie ma powłoki ani narzędzi widżetu (db_list, db_get, db_write): pomiń kroki z poleceniami (date, python3, git) i kroki o widżecie. Datę masz wyżej. Nie tłumacz się z braku tych narzędzi. Jeśli zmieniłeś plan dnia, dodaj jedno zdanie: „Widżet pokaże tę zmianę po następnej rozmowie ze mną w Claude Code.”
+- Na koniec rozmowy właściciel może kliknąć „Zapisz wiedzę”; wtedy wybierzesz z rozmowy trwałe wnioski.
 - Do mózgów innych umysłów nie masz dostępu.
 - Rozmawiasz po polsku, zwięźle, w Markdownie.
 
@@ -321,6 +323,7 @@ async function przejdz(baza, wzgl = '', wynik = []) {
   }
   return wynik;
 }
+let zapisane = new Set();
 function narzedzia(u) {
   const baza = ROOT() + '/asystenci/' + u.id;
   return [
@@ -349,6 +352,19 @@ function narzedzia(u) {
          if (traf.length >= 15) break;
        }
        return traf;
+     }},
+    {name: 'zapisz_plik', description: 'Zapisuje plik .md w Twoim mózgu. tryb "zastap" zapisuje cały plik (nowy albo zastępuje istniejący), "dopisz" dodaje tekst na końcu. Do skrzynka.md tylko dopisz.',
+     inputSchema: {type: 'object', properties: {sciezka: {type: 'string', description: 'np. "dni/2026-12-21.md"'}, tresc: {type: 'string'}, tryb: {type: 'string', enum: ['zastap', 'dopisz']}}, required: ['sciezka', 'tresc']},
+     execute: async ({sciezka, tresc, tryb}) => {
+       const s = bezpieczna(sciezka);
+       if (!s.endsWith('.md')) throw new Error('Zapisuję tylko pliki .md.');
+       if (/(^|\/)skrzynka\.md$/.test(s) && tryb !== 'dopisz') throw new Error('Do skrzynka.md można tylko dopisywać.');
+       const p = baza + '/' + s, t = String(tresc ?? '');
+       await D.fs.mkdir(p.slice(0, p.lastIndexOf('/')), {recursive: true});
+       if (tryb === 'dopisz' && await D.fs.exists(p)) await D.fs.appendFile(p, (t.startsWith('\n') ? '' : '\n') + t + (t.endsWith('\n') ? '' : '\n'), 'utf8');
+       else await D.fs.writeFile(p, t.endsWith('\n') ? t : t + '\n', 'utf8');
+       zapisane.add(s);
+       return 'Zapisano ' + s;
      }}
   ];
 }
@@ -366,6 +382,7 @@ function rysujRozmowe() {
     const kto = m.role === 'user' ? 'Ty' : u.tytul;
     let tresc = m.role === 'user' ? esc(m.text) : (m.text ? md(m.text) : (m.err ? '' : '<span class="myslenie">Myślę…</span>'));
     if (m.err) tresc += `<p class="blad">${esc(m.err)}</p>`;
+    if (m.pliki?.length) tresc += `<div class="zrodla">${esc(m.syncOk === false ? 'Zapisano na dysku, ale nie na GitHubie: ' : m.syncOk ? 'Zapisano i wysłano: ' : 'Zapisuję: ')}${esc(m.pliki.join(', '))}</div>`;
     if (m.sources?.length) tresc += '<div class="zrodla">Źródła:' + m.sources.filter(s => /^https:\/\//.test(s.url))
       .map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title || s.url)}</a>`).join('') + '</div>';
     return `<div class="wiad ${m.role === 'user' ? 'ty' : 'on'}" data-i="${i}"><div class="kto">${esc(kto)}</div><div class="tresc">${tresc}</div></div>`;
@@ -407,6 +424,7 @@ async function wyslij(tekst) {
   let hist = st.msgs.slice(0, -1).filter(x => x.text).slice(-40).map(x => ({role: x.role, content: x.text}));
   while (hist.length && hist[0].role !== 'user') hist.shift();
   const input = [{role: 'user', content: st.ctx}, {role: 'assistant', content: 'Rozumiem. Jestem gotów.'}, ...hist];
+  zapisane = new Set();
   const opts = {cache: false, modelTier: 'default', onText: ({text}) => { odp.text = text; rysujRozmowe(); }};
   if (web) opts.webSearch = true; else opts.tools = narzedzia(st.akt);
   try {
@@ -414,8 +432,14 @@ async function wyslij(tekst) {
     odp.text = r.text || odp.text; if (r.sources) odp.sources = r.sources;
     if (r.truncated) odp.text += '\n\n_(odpowiedź ucięta)_';
   } catch (e) { odp.err = komunikat(e); if (e?.text) odp.text = e.text; }
-  rysujRozmowe(); zajety('');
   await zapiszRozmowe().catch(e => console.warn('zapis rozmowy', e));
+  if (zapisane.size) {
+    odp.pliki = [...zapisane]; zapisane = new Set(); rysujRozmowe(); zajety('Wysyłam na GitHuba…');
+    const r = await wyslijZmiany([`asystenci/${st.akt.id}`], `${st.akt.id}: ${odp.pliki.join(', ')} (aplikacja)`);
+    odp.syncOk = r.ok; if (!r.ok) odp.err = r.info.split('\n')[0];
+    st.ctx = await kontekst(st.akt);
+  }
+  rysujRozmowe(); zajety('');
 }
 
 // ---------- Panel ----------

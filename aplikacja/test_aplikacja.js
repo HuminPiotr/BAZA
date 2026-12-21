@@ -64,6 +64,9 @@ const sprawdz = (n, ok, dane) => { console.log(ok ? 'ok  ' : 'FAIL', n, ok ? '' 
         window.__narz.push(await t.czytaj_notatke.execute({sciezka: 'profil.md'}));
         window.__narz.push(await t.czytaj_notatke.execute({sciezka: '../planista/cele.md'}).then(() => 'PRZECIEK', e => 'zablokowane: ' + e.message));
         window.__narz.push(await t.szukaj_w_mozgu.execute({fraza: 'kumikata'}));
+        window.__narz.push(await t.zapisz_plik.execute({sciezka: 'treningi/2026-12-21.md', tresc: '# Trening\n\n## Co robiliśmy\nKumikata', tryb: 'zastap'}));
+        window.__narz.push(await t.zapisz_plik.execute({sciezka: '../planista/cele.md', tresc: 'x'}).then(() => 'PRZECIEK', e => 'zablokowane'));
+        window.__narz.push(await t.zapisz_plik.execute({sciezka: 'skrzynka.md', tresc: 'x', tryb: 'zastap'}).then(() => 'PRZECIEK', e => 'zablokowane'));
       }
       o.onText?.({text: 'Pracuję…', delta: ''});
       return {text: '## Rada\n\n**Kumikata**: łap rękaw *wcześniej*.\n\n- punkt <img src=x onerror="window.__xss=1">\n- [[wiedza/kumikata]]\n\nKliknij „Zapisz wiedzę”.', truncated: false};
@@ -86,14 +89,18 @@ const sprawdz = (n, ok, dane) => { console.log(ok ? 'ok  ' : 'FAIL', n, ok ? '' 
 
   await pg.fill('#wiad', '@trener-judo Jak poprawić kumikata?');
   await pg.press('#wiad', 'Enter');
-  await pg.waitForFunction(() => !document.querySelector('#wyslij').disabled && document.querySelectorAll('.wiad').length === 2);
+  await pg.waitForFunction(() => !document.querySelector('#wyslij').disabled && document.querySelectorAll('.wiad').length === 2, null, {timeout: 30000});
   sprawdz('przełączenie @', (await pg.textContent('#h-nazwa')) === 'Trener judo');
   const w = await pg.evaluate(() => window.__wywolania.at(-1));
   sprawdz('kontekst na start', w.input[0].role === 'user' && w.input[0].content.includes('asystenci/trener-judo/INDEX.md') && w.input[0].content.includes('name: trener-judo') && w.input.at(-1).content === 'Jak poprawić kumikata?', w.input.map(x => x.role));
-  sprawdz('narzędzia', JSON.stringify(w.opts.tools) === '["lista_plikow","czytaj_notatke","szukaj_w_mozgu"]' && w.opts.cache === false, w.opts);
+  sprawdz('narzędzia', JSON.stringify(w.opts.tools) === '["lista_plikow","czytaj_notatke","szukaj_w_mozgu","zapisz_plik"]' && w.opts.cache === false, w.opts);
   const narz = await pg.evaluate(() => window.__narz);
   sprawdz('narzędzie: lista i odczyt', narz[0].includes('profil.md') && narz[0].includes('treningi/') && typeof narz[1] === 'string' && narz[1].length > 0, narz.slice(0, 2));
   sprawdz('narzędzie: blokada wyjścia z mózgu', String(narz[2]).startsWith('zablokowane'), narz[2]);
+  sprawdz('zapis pliku przez umysł', narz[4] === 'Zapisano treningi/2026-12-21.md' && narz[5] === 'zablokowane' && narz[6] === 'zablokowane' && fs.readFileSync(path.join(kat, 'asystenci/trener-judo/treningi/2026-12-21.md'), 'utf8').includes('Kumikata'), narz.slice(4));
+  const log1 = sh(`git --git-dir="${zdalne}" log -1 --name-only --format=%s main`);
+  sprawdz('automatyczny push po zapisie', log1.startsWith('trener-judo: treningi/2026-12-21.md (aplikacja)') && log1.includes('treningi/2026-12-21.md') && log1.includes('rozmowy/'), log1);
+  sprawdz('informacja o zapisie', (await pg.textContent('.wiad.on')).includes('Zapisano i wysłano: treningi/2026-12-21.md'), await pg.textContent('.wiad.on'));
   const html = await pg.innerHTML('.wiad.on .tresc');
   sprawdz('markdown', html.includes('<b>Kumikata</b>') && html.includes('<i>wcześniej</i>') && html.includes('<li>') && html.includes('class="wl"'), html);
   sprawdz('bez XSS', !(await pg.evaluate(() => window.__xss)) && !(await pg.$('.tresc img')), html);
