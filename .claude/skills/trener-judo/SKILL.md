@@ -30,8 +30,8 @@ Rozmowa o konkretnym przeciwniku lub zawodach (styl, wzrost, strona, ulubione te
 
 ## Tryb 3: transkrypt filmu
 
-1. Zapytaj o link, jeśli go nie ma. Zapisz transkrypt **bez zmian** w `zrodla/RRRR-MM-DD-<slug-tytułu>.md`
-   z nagłówkiem: tytuł, link, data, autor.
+1. Zapytaj o link, jeśli go nie ma. Pobierz i zapisz transkrypt **bez zmian** w `zrodla/` procedurą
+   „Wrzuć link” z `CLAUDE.md`, sekcja 3 (`narzedzia/transkrypt_yt.js` + `narzedzia/zapisz_zrodlo.py trener-judo`).
 2. Wyciągnij konkretne techniki i wskazówki. Każda jako osobna notatka `wiedza/<slug-techniki>.md`
    (co to, kluczowe detale, typowe błędy, jak ćwiczyć, link `[[zrodla/...]]`). Jeśli notatka o tej technice
    już istnieje, uzupełnij ją zamiast tworzyć nową.

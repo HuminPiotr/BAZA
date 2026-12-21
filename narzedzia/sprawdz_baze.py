@@ -7,6 +7,8 @@ Asystent X jest kompletny, gdy istnieją:
   a treść zawiera ścieżkę `asystenci/X/`.
 Foldery zaczynające się od `_` (np. `_szablon`) są pomijane.
 
+Na końcu wypisuje też uwagi higienisty (`narzedzia/higiena.py`); uwagi nie zmieniają kodu wyjścia.
+
 Użycie: python3 narzedzia/sprawdz_baze.py  (kod wyjścia 0 = OK, 1 = błędy)
 """
 from __future__ import annotations
@@ -80,6 +82,10 @@ def main() -> int:
         print(f"BŁĄD: {b}")
     if not bledy:
         print("BAZA OK")
+    # Higiena (martwe linki, puste pliki, brak w INDEX, duplikaty) — tylko uwagi, nie blokują zapisu.
+    from higiena import higiena
+    for u in higiena(korzen):
+        print(f"UWAGA: {u}")
     return 1 if bledy else 0
 
 

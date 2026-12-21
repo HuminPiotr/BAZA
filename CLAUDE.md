@@ -43,12 +43,25 @@ Rozmowy można prowadzić też w aplikacji BAZA na Macu (`aplikacja/`). Aplikacj
 - Materiał źródłowy (np. transkrypt) trafia do `zrodla/` **bez zmian**, z nagłówkiem: tytuł, link, data, autor.
 - Wnioski z niego trafiają do `wiedza/` jako osobne notatki z linkiem `[[zrodla/...]]` do źródła.
 
+### Wrzuć link (film z YouTube)
+
+Gdy właściciel daje link do filmu, prowadzący rozmowę asystent (gdy nie wiadomo który — zapytaj):
+
+1. Otwiera film w przeglądarce (Claude in Chrome albo przeglądarka w aplikacji Claude; sesja w chmurze sama nie
+   połączy się z YouTube) i uruchamia na stronie skrypt `narzedzia/transkrypt_yt.js`. Dostaje JSON.
+   Gdy przeglądarki nie ma: prosi właściciela o wklejenie transkrypcji (YouTube → „…” → „Wyświetl transkrypcję”).
+2. Zapisuje go bez zmian: `python3 narzedzia/zapisz_zrodlo.py <asystent> dane.json`
+   (tekst wklejony: `… <asystent> plik.txt --tytul "…" --link "…" --autor "…"`). Plik ląduje w `zrodla/`.
+3. Wyciąga wnioski do `wiedza/` (jedna myśl na notatkę, link `[[zrodla/...]]`, istniejącą notatkę uzupełnia),
+   dopisuje je do `INDEX.md` i mówi właścicielowi w kilku zdaniach, czego się nauczył.
+
 ## 4. Zapis = commit i push na `main`
 
 Każda rozmowa, w której coś zmieniono, kończy się zapisem. Sesja może pracować na gałęzi roboczej
 (np. `claude/...`) — to nie szkodzi, bo zawsze wypychamy `HEAD` prosto na `main`:
 
-1. `python3 narzedzia/sprawdz_baze.py` — musi wypisać `BAZA OK`.
+1. `python3 narzedzia/sprawdz_baze.py` — musi wypisać `BAZA OK`. Linie `UWAGA:` to higiena (martwe linki,
+   puste pliki, brak w `INDEX.md`, duplikaty): nie blokują zapisu; popraw te ze swojego mózgu, jeśli to proste.
 2. `git add -A && git commit -m "<asystent>: <co zmieniono>"`
 3. `git pull --rebase origin main`
 4. `git push origin HEAD:main`
