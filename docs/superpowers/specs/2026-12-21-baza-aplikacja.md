@@ -24,6 +24,11 @@ Pełny plan: dokument „BAZA jako aplikacja — plan” (https://claude.ai/arti
 
 Etapy 0 i 1 są zbudowane w `aplikacja/index.html` (artefakt `b6c1ff46-2194-4c9d-95e5-d2c77d0b389d`).
 
+## Wyniki
+
+- 2026-12-21: etap 0 zaliczony na Macu właściciela. Diagnostyka 8/8: dysk, folder `~/Desktop/BAZA v2`, git 2.36.1,
+  GitHub, walidator, 3 umysły, Claude z subskrypcji, Claude Code 2.1.353 w `~/.local/bin/claude`.
+
 ## Ograniczenia
 
 - Pełna aplikacja działa tylko na Macu w aplikacji Claude. Telefon: sesje Claude Code jak dotąd.
