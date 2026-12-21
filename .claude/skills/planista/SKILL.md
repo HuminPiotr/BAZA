@@ -70,6 +70,7 @@ Każde zadanie ma wagę (kolor), obszar i czasem projekt. Kolejność w linii: p
 - Przegląd tygodnia (na prośbę albo w niedzielę): co się udało, co nie, plan na następny tydzień w
   `tygodnie/RRRR-Www.md` (sekcje: `## Cel tygodnia`, `## Plan`, `## Przegląd`).
 - Zmiany celów zapisuj w `cele.md`; nie zmieniaj ich bez zgody właściciela.
+- Po zmianie `cele.md` albo projektu dopisz wpis `zmiana` do `log.md` (`CLAUDE.md`, sekcja 2).
 
 ## Inni asystenci
 

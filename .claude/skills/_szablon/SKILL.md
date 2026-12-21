@@ -14,4 +14,6 @@ Jesteś <rola> w BAZIE. Twój mózg to folder `asystenci/<nazwa>/`. Przestrzegas
 - <jak pracujesz>
 
 ## Na koniec
-- Zapisz trwałe wnioski, zaktualizuj `INDEX.md`, zapisz zmiany wg `CLAUDE.md` (sekcja 4).
+- Zapisz trwałe wnioski (także wartościowe odpowiedzi z rozmowy) jako notatki z linkami do pokrewnych,
+  zaktualizuj `INDEX.md`, dopisz wpis do `log.md`, zapisz zmiany wg `CLAUDE.md` (sekcja 4).
+- Nowe źródło przerabiaj procedurą „Ingest” (`CLAUDE.md`, sekcja 3), przegląd wiedzy wg sekcji 3a.

@@ -8,6 +8,8 @@ Szuka w `asystenci/<nazwa>/` i `wspolne/`:
 - notatek, których nie ma w `INDEX.md` swojego mózgu (pojedyncze pliki w mózgu i notatki z `wiedza/`;
   podfolder `wiedza/<coś>/` może być opisany w INDEX jednym wzorcem; pliki datowane i `projekty/` są
   opisane wzorcem folderu, więc nie wymagają linii),
+- sierot: notatek `wiedza/<slug>.md`, do których nie linkuje żadna inna notatka mózgu (link tylko z `INDEX.md`,
+  `log.md`, `rozmowy/` albo z samej siebie się nie liczy; podfoldery `wiedza/<coś>/` są pomijane),
 - duplikatów (pliki o tej samej treści, dłuższe niż kilka linijek).
 
 To są uwagi, nie błędy: nie blokują zapisu. Foldery zaczynające się od `_` lub `.` są pomijane.
@@ -101,6 +103,30 @@ def _brak_w_index(mozg: Path, korzen: Path) -> list[str]:
     return uwagi
 
 
+def _sieroty(mozg: Path, korzen: Path, pomin: set[str]) -> list[str]:
+    """Notatki wiedza/<slug>.md bez linków przychodzących z innych notatek mózgu."""
+    notatki = [p for p in _pliki_md(mozg / "wiedza") if p.parent == mozg / "wiedza"] \
+        if (mozg / "wiedza").is_dir() else []
+    if not notatki:
+        return []
+    linki_od: list[tuple[Path, str]] = []
+    for p in _pliki_md(mozg):
+        wzgl = p.relative_to(mozg)
+        if wzgl.as_posix() in ("INDEX.md", "log.md") or wzgl.parts[0] == "rozmowy":
+            continue
+        linki_od += [(p, _cel_linku(l)) for l in _linki(p.read_text(encoding="utf-8"))]
+    uwagi = []
+    for n in notatki:
+        if _rel(n, korzen) in pomin or not n.read_text(encoding="utf-8").strip():
+            continue
+        klucz = n.relative_to(mozg).as_posix()[:-3].lower()
+        if not any(zrodlo != n and cel and (klucz == cel or klucz.endswith("/" + cel))
+                   for zrodlo, cel in linki_od):
+            uwagi.append(f"{_rel(n, korzen)}: sierota (linkuje do niej tylko INDEX.md; "
+                         "dodaj link z pokrewnej notatki)")
+    return uwagi
+
+
 def higiena(korzen: Path) -> list[str]:
     uwagi: list[str] = []
     pliki_skarbca = _pliki_skarbca(korzen)
@@ -123,7 +149,9 @@ def higiena(korzen: Path) -> list[str]:
                 uwagi.append(f"{_rel(p, korzen)}: martwy link [[{surowy}]]")
 
     for mozg in foldery:
-        uwagi += _brak_w_index(mozg, korzen)
+        brak = _brak_w_index(mozg, korzen)
+        uwagi += brak
+        uwagi += _sieroty(mozg, korzen, {u.split(":", 1)[0] for u in brak})
 
     wg_tresci: dict[str, list[str]] = {}
     for p, _ in do_sprawdzenia:

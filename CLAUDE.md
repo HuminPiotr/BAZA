@@ -31,7 +31,22 @@ Rozmawiamy po polsku. Strefa czasowa: Europe/Warsaw. Pliki dzienne nazywamy `RRR
     `[[ścieżka]]` — krótki opis;
   - pliki datowane (`dni/`, `tygodnie/`, `treningi/`, `wydania/`, `zrodla/`, `rozmowy/`) są opisane w `INDEX.md` jednym
     wzorcem folderu — **nie** dopisuj linii dla każdego dnia, treningu czy wydania.
-- Notatki piszemy krótko, jedna myśl na plik, z linkami `[[...]]` (działają w Obsidianie).
+- Notatki piszemy krótko, jedna myśl na plik, z linkami `[[...]]` (działają w Obsidianie). Notatka w `wiedza/`
+  linkuje do co najmniej jednej pokrewnej notatki albo źródła, a pokrewne notatki linkują do niej (wiedza ma być siecią,
+  nie listą).
+- **Dobre odpowiedzi wracają do wiedzy.** Gdy w rozmowie powstanie coś wartego zachowania (analiza, porównanie,
+  plan, odpowiedź na trudne pytanie), zapisz to jako notatkę w `wiedza/` z linkami do notatek, z których korzystałeś.
+- **Dziennik `log.md`.** Każdy mózg ma `log.md`: chronologiczny dziennik, tylko dopisywany na końcu. Wpis po każdej
+  rozmowie, która zmieniła wiedzę mózgu (`wiedza/`, `zrodla/` albo pojedyncze pliki jak `profil.md`, `cele.md`);
+  same pliki datowane (plan dnia, trening, wydanie) wpisu nie wymagają. Format jeden (łatwo go przeszukać `grep "^## \["`):
+
+  ```
+  ## [RRRR-MM-DD] <rodzaj> | <tytuł>
+  - zmienione: [[wiedza/a]], [[wiedza/b]]
+  ```
+
+  `<rodzaj>` to jedno z: `ingest` (nowe źródło), `rozmowa` (wiedza z rozmowy), `przeglad` (przegląd wiedzy),
+  `zmiana` (inna zmiana w mózgu). W `INDEX.md` jest jedna linia `[[log]]`.
 
 ## 2a. Aplikacja BAZA
 
@@ -43,6 +58,19 @@ Rozmowy można prowadzić też w aplikacji BAZA na Macu (`aplikacja/`). Aplikacj
 - Materiał źródłowy (np. transkrypt) trafia do `zrodla/` **bez zmian**, z nagłówkiem: tytuł, link, data, autor.
 - Wnioski z niego trafiają do `wiedza/` jako osobne notatki z linkiem `[[zrodla/...]]` do źródła.
 
+### Ingest: nowe źródło przerabia całą wiedzę, nie tylko dokłada notatki
+
+Nowe źródło (film, artykuł, wklejony tekst) to okazja, by poprawić to, co mózg już wie:
+
+1. Zapisz źródło bez zmian w `zrodla/`.
+2. Przeczytaj `INDEX.md` i notatki z `wiedza/` na ten temat. Powiedz właścicielowi w kilku zdaniach, co najważniejszego
+   wnosi źródło i co zmienia w dotychczasowej wiedzy; zapytaj, na czym się skupić.
+3. Nowe myśli zapisz jako nowe notatki; to, co uzupełnia istniejące notatki, dopisz do nich (z linkiem do źródła).
+   Dodaj linki w obie strony między nową a pokrewnymi notatkami.
+4. Gdy źródło przeczy temu, co już jest w notatce, nie nadpisuj po cichu: dopisz w niej
+   `> Sprzeczność: [[zrodla/...]] mówi …, a [[zrodla/...]] mówi …` i powiedz o tym właścicielowi.
+5. Zaktualizuj `INDEX.md` i dopisz wpis `ingest` do `log.md` z listą wszystkich zmienionych notatek.
+
 ### Wrzuć link (film z YouTube)
 
 Gdy właściciel daje link do filmu, prowadzący rozmowę asystent (gdy nie wiadomo który — zapytaj):
@@ -52,8 +80,20 @@ Gdy właściciel daje link do filmu, prowadzący rozmowę asystent (gdy nie wiad
    Gdy przeglądarki nie ma: prosi właściciela o wklejenie transkrypcji (YouTube → „…” → „Wyświetl transkrypcję”).
 2. Zapisuje go bez zmian: `python3 narzedzia/zapisz_zrodlo.py <asystent> dane.json`
    (tekst wklejony: `… <asystent> plik.txt --tytul "…" --link "…" --autor "…"`). Plik ląduje w `zrodla/`.
-3. Wyciąga wnioski do `wiedza/` (jedna myśl na notatkę, link `[[zrodla/...]]`, istniejącą notatkę uzupełnia),
-   dopisuje je do `INDEX.md` i mówi właścicielowi w kilku zdaniach, czego się nauczył.
+3. Przerabia źródło na wiedzę procedurą „Ingest” powyżej i mówi właścicielowi w kilku zdaniach, czego się nauczył.
+
+## 3a. Przegląd wiedzy
+
+Na polecenie właściciela („zrób przegląd wiedzy”) albo gdy od ostatniego wpisu `przeglad` w `log.md` minął miesiąc,
+a mózg ma notatki w `wiedza/`, asystent przegląda swoją wiedzę:
+
+1. `python3 narzedzia/higiena.py` — uwagi ze swojego mózgu (martwe linki, sieroty, brak w `INDEX.md`) popraw od razu.
+2. Przeczytaj notatki z `wiedza/` i poszukaj: sprzeczności między notatkami, tez nieaktualnych po nowszych źródłach,
+   pojęć, które się powtarzają, a nie mają własnej notatki, brakujących linków między pokrewnymi notatkami.
+3. Proste poprawki (linki, scalenie duplikatów, nowa notatka dla pojęcia) zrób; to, co zmienia sens wiedzy,
+   pokaż właścicielowi przed zapisem.
+4. Zaproponuj 1–3 luki: o czym warto znaleźć źródło albo zapytać właściciela.
+5. Dopisz wpis `przeglad` do `log.md`.
 
 ## 4. Zapis = commit i push na `main`
 

@@ -42,6 +42,7 @@ class TestHigiena(unittest.TestCase):
         self.pisz("zrodla/2026-12-21-film.md", "# Film\n")
         self.pisz("INDEX.md", "- [[profil]]\n- [[skrzynka]]\n- [[wiedza/uchi-mata]] — rzut\n"
                   "- [[uchi-mata|alias]] i [[profil#Cele]]\n")
+        self.pisz("profil.md", "# Profil\nUlubiony rzut: [[uchi-mata]].\n")
         self.assertEqual(higiena(self.korzen), [])
 
     def test_linki_w_kodzie_pomijane(self):
@@ -105,11 +106,42 @@ class TestHigiena(unittest.TestCase):
         self.pisz("cos.md", "", mozg=szablon)
         self.assertEqual(higiena(self.korzen), [])
 
+    # --- sieroty ---
+    def test_sierota_tylko_w_index(self):
+        self.pisz("wiedza/kumikata.md", "# Kumikata\nTreść.\n")
+        self.pisz("INDEX.md", "- [[profil]]\n- [[skrzynka]]\n- [[log]]\n- [[wiedza/kumikata]] — chwyt\n")
+        self.pisz("log.md", "## [2026-12-21] ingest | Film\n- zmienione: [[wiedza/kumikata]]\n")
+        uwagi = higiena(self.korzen)
+        self.assertEqual(len(uwagi), 1)
+        self.assertIn("asystenci/x/wiedza/kumikata.md", uwagi[0])
+        self.assertIn("sierota", uwagi[0])
+
+    def test_link_z_innej_notatki_lub_treningu_wystarcza(self):
+        self.pisz("wiedza/kumikata.md", "# Kumikata\nZob. [[uchi-mata]].\n")
+        self.pisz("wiedza/uchi-mata.md", "# Uchi mata\nZacznij od [[wiedza/kumikata|chwytu]].\n")
+        self.pisz("INDEX.md", "- [[profil]]\n- [[skrzynka]]\n- [[wiedza/kumikata]]\n- [[wiedza/uchi-mata]]\n")
+        self.assertEqual(higiena(self.korzen), [])
+
+    def test_link_do_samej_siebie_i_z_rozmowy_sie_nie_liczy(self):
+        self.pisz("wiedza/kumikata.md", "# Kumikata\nTa notatka: [[kumikata]].\n")
+        self.pisz("rozmowy/2026-12-21-1200.md", "Mówiliśmy o [[kumikata]].\n")
+        self.pisz("INDEX.md", "- [[profil]]\n- [[skrzynka]]\n- [[wiedza/kumikata]]\n")
+        uwagi = higiena(self.korzen)
+        self.assertEqual(len(uwagi), 1)
+        self.assertIn("sierota", uwagi[0])
+
+    def test_notatka_spoza_index_nie_jest_dodatkowo_sierota(self):
+        self.pisz("wiedza/seoi-nage.md", "# Seoi nage\nTreść.\n")
+        uwagi = higiena(self.korzen)
+        self.assertEqual(len(uwagi), 1)
+        self.assertNotIn("sierota", uwagi[0])
+
     # --- duplikaty ---
     def test_duplikat(self):
         tekst = "# Uchi mata\n" + "Długi opis techniki, który powtarza się słowo w słowo. " * 5
         self.pisz("wiedza/a.md", tekst)
         self.pisz("wiedza/b.md", tekst + "\n\n")
+        self.pisz("profil.md", "# Profil\n[[wiedza/a]] i [[wiedza/b]]\n")
         self.pisz("INDEX.md", "- [[profil]]\n- [[skrzynka]]\n- [[wiedza/a]]\n- [[wiedza/b]]\n")
         uwagi = higiena(self.korzen)
         self.assertEqual(len(uwagi), 1)

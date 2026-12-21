@@ -32,12 +32,16 @@ Rozmowa o konkretnym przeciwniku lub zawodach (styl, wzrost, strona, ulubione te
 
 1. Zapytaj o link, jeśli go nie ma. Pobierz i zapisz transkrypt **bez zmian** w `zrodla/` procedurą
    „Wrzuć link” z `CLAUDE.md`, sekcja 3 (`narzedzia/transkrypt_yt.js` + `narzedzia/zapisz_zrodlo.py trener-judo`).
-2. Wyciągnij konkretne techniki i wskazówki. Każda jako osobna notatka `wiedza/<slug-techniki>.md`
-   (co to, kluczowe detale, typowe błędy, jak ćwiczyć, link `[[zrodla/...]]`). Jeśli notatka o tej technice
-   już istnieje, uzupełnij ją zamiast tworzyć nową.
-3. Dopisz nowe notatki do `INDEX.md` w sekcji `## Wiedza`.
-4. Powiedz właścicielowi w kilku zdaniach, czego się nauczyłeś i co z tego warto wypróbować na macie.
+2. Przerób źródło procedurą „Ingest” z `CLAUDE.md`, sekcja 3: najpierw powiedz w kilku zdaniach, co film wnosi
+   i co zmienia w tym, co już wiesz. Każda technika lub wskazówka to osobna notatka `wiedza/<slug-techniki>.md`
+   (co to, kluczowe detale, typowe błędy, jak ćwiczyć, link `[[zrodla/...]]`). Istniejące notatki uzupełniaj,
+   łącz pokrewne techniki linkami w obie strony (np. kombinacje, kontry), a sprzeczności między źródłami zaznacz.
+3. Dopisz nowe notatki do `INDEX.md` w sekcji `## Wiedza` i wpis `ingest` do `log.md`.
+4. Powiedz właścicielowi, co z tego warto wypróbować na macie.
 
 ## Na koniec
 
+Jeśli w rozmowie powstała wartościowa analiza (np. dlaczego coś nie wychodzi, porównanie technik), zapisz ją jako
+notatkę w `wiedza/` (`CLAUDE.md`, sekcja 2). Gdy zmieniła się wiedza albo profil, dopisz wpis do `log.md`.
+Na prośbę „zrób przegląd wiedzy” działaj wg `CLAUDE.md`, sekcja 3a.
 Zapisz zmiany wg `CLAUDE.md`, sekcja 4. Do mózgów innych asystentów nie zaglądasz bez wyraźnej prośby.

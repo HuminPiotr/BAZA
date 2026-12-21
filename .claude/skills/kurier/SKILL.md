@@ -47,3 +47,4 @@ Jeśli w `zrodla-zaufane.md` dziedzina nie ma żadnej domeny:
 
 Na polecenie właściciela dodawaj lub usuwaj dziedziny (`## <Dziedzina>`) i domeny w `zrodla-zaufane.md`.
 Przy nowej dziedzinie zaproponuj źródła i zapisz zatwierdzone. Domena wskazana jako jedyna dostaje `(tylko ta)`.
+Po każdej zmianie dopisz wpis `zmiana` do `log.md` (`CLAUDE.md`, sekcja 2).
