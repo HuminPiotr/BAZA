@@ -555,7 +555,7 @@ function panel(tyt, opis, srodek, przyciski) {
 const zamknij = () => { $('#panel').hidden = true; $('#wiad').focus(); };
 
 // ---------- Zapisz wiedzę ----------
-const ZAKAZANE = /(^|\/)(INDEX|skrzynka)\.md$/;
+const ZAKAZANE = /(^|\/)(INDEX|skrzynka|log)\.md$/;
 async function zapiszWiedze() {
   const u = st.akt; if (!u || st.zajety) return;
   if (!st.msgs.some(m => m.role === 'assistant' && m.text)) { panel('Zapisz wiedzę', 'Najpierw porozmawiaj z umysłem.', '', [['Zamknij', zamknij, true]]); return; }
@@ -570,8 +570,10 @@ ${transkrypt()}
 Rozmowa się kończy. Zdecyduj, co z niej trwale zapisać w Twoim mózgu, zgodnie z Twoją instrukcją (SKILL.md) i regułami BAZY:
 - tylko to, co trwałe: wnioski, decyzje, nowe fakty o właścicielu, raporty, które instrukcja każe zapisać (np. treningi/RRRR-MM-DD.md, dni/RRRR-MM-DD.md);
 - notatki krótkie, jedna myśl na plik, z linkami [[...]]; materiał źródłowy (np. wklejony transkrypt) bez zmian do zrodla/ z nagłówkiem: tytuł, link, data, autor;
-- jeśli notatka o tym już istnieje, sprawdź ją narzędziem i wybierz "dopisz" albo "zastap" zamiast tworzyć nową;
-- nie zmieniaj INDEX.md ani skrzynka.md bezpośrednio: nową linię do INDEX.md podaj w polu "indeks" (format: - [[wiedza/slug]] — opis; pusty string, gdy plik jest datowany albo już jest w indeksie).
+- wartościowe odpowiedzi z rozmowy (analiza, porównanie, plan, odpowiedź na trudne pytanie) zapisz jako notatkę w wiedza/;
+- zanim utworzysz notatkę, poszukaj narzędziem pokrewnych: istniejące notatki uzupełniaj ("dopisz" albo "zastap") zamiast tworzyć nowe; sprzeczność z tym, co już jest, oznacz w notatce linią "> Sprzeczność: …";
+- nowe notatki linkuj do pokrewnych [[...]], a gdy to ma sens, dopisz do pokrewnej notatki link powrotny do nowej;
+- nie zmieniaj INDEX.md, skrzynka.md ani log.md bezpośrednio (wpis do log.md aplikacja dopisze sama); nową linię do INDEX.md podaj w polu "indeks" (format: - [[wiedza/slug]] — opis; pusty string, gdy plik jest datowany albo już jest w indeksie).
 Zwróć tylko JSON:
 {"zmiany":[{"typ":"nowy|dopisz|zastap","sciezka":"ścieżka względem Twojego folderu, np. wiedza/kumikata.md","tresc":"pełna treść pliku (dla dopisz: tekst dopisywany na końcu)","indeks":"","powod":"jedno zdanie po polsku"}],"commit":"krótki opis zmian po polsku"}
 Gdy nie ma nic trwałego, zwróć {"zmiany":[],"commit":""}.`;
@@ -604,6 +606,12 @@ async function zastosuj(u, zmiany, opis) {
       if (z.typ === 'dopisz' && jest) await D.fs.appendFile(p, (z.tresc.startsWith('\n') ? '' : '\n') + z.tresc + (z.tresc.endsWith('\n') ? '' : '\n'), 'utf8');
       else await D.fs.writeFile(p, z.tresc.endsWith('\n') ? z.tresc : z.tresc + '\n', 'utf8');
       if (z.indeks?.trim()) indeks.push(z.indeks.trim());
+    }
+    if (zmiany.length) {
+      const n = new Date(), tytul = (opis || 'zapis rozmowy').split(/\s+/).join(' ').trim();
+      const wpis = `## [${dzis(n)}] rozmowa | ${tytul}\n- zmienione: ${zmiany.map(z => `[[${z.sciezka.replace(/\.md$/, '')}]]`).join(', ')}\n`;
+      const lg = await rdOr(`asystenci/${u.id}/log.md`);
+      await D.fs.writeFile(baza + '/log.md', (lg ? lg.replace(/\s*$/, '\n\n') : `# Dziennik — ${u.id}\n\n`) + wpis, 'utf8');
     }
     let idx = await rdOr(`asystenci/${u.id}/INDEX.md`);
     const dopisz = indeks.filter(l => !idx.includes(l));

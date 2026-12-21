@@ -78,6 +78,7 @@ const sprawdz = (n, ok, dane) => { console.log(ok ? 'ok  ' : 'FAIL', n, ok ? '' 
       return {zmiany: [
         {typ: 'nowy', sciezka: 'wiedza/kumikata.md', tresc: '# Kumikata\n\nŁap rękaw wcześniej. [[profil]]', indeks: '- [[wiedza/kumikata]] — chwyt rękawa', powod: 'Nowa wskazówka.'},
         {typ: 'nowy', sciezka: '../planista/cele.md', tresc: 'x', indeks: '', powod: 'nie wolno'},
+        {typ: 'dopisz', sciezka: 'log.md', tresc: 'x', indeks: '', powod: 'log pisze aplikacja'},
         {typ: 'zastap', sciezka: 'INDEX.md', tresc: 'x', indeks: '', powod: 'nie wolno'}
       ], commit: 'notatka o kumikata'};
     };
@@ -119,6 +120,11 @@ const sprawdz = (n, ok, dane) => { console.log(ok ? 'ok  ' : 'FAIL', n, ok ? '' 
   sprawdz('zapis zakończony', (await pg.textContent('#p-tyt')) === 'Zapisane', await pg.textContent('#p-srodek'));
   const idx = fs.readFileSync(path.join(kat, 'asystenci/trener-judo/INDEX.md'), 'utf8');
   sprawdz('INDEX uzupełniony', idx.includes('- [[wiedza/kumikata]] — chwyt rękawa') && idx.includes('rozmowy/'), idx);
+  const dz0 = (() => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; })();
+  const lg = fs.readFileSync(path.join(kat, 'asystenci/trener-judo/log.md'), 'utf8');
+  sprawdz('log.md: wpis rozmowa', lg.includes(`## [${dz0}] rozmowa | notatka o kumikata\n- zmienione: [[wiedza/kumikata]]\n`), lg);
+  const pz = await pg.evaluate(() => window.__wywolania.filter(w => w.json).at(-1)?.input || '');
+  sprawdz('prompt: linki i uzupełnianie', /linkuj/.test(pz) && /uzupełni/.test(pz) && /log\.md/.test(pz), pz.slice(-900));
   const log = sh(`git --git-dir="${zdalne}" log -1 --name-only --format=%s main`);
   sprawdz('commit na main w zdalnym repo', log.startsWith('trener-judo: notatka o kumikata (aplikacja)') && log.includes('wiedza/kumikata.md') && !log.includes('planista'), log);
   await pg.click('#p-stopka button');
