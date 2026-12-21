@@ -5,7 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "narzedzia"))
 
-from plan_dnia import dane_widzetu, parsuj_dzien  # noqa: E402
+from plan_dnia import dane_widzetu, parsuj_dzien, wstaw_zadania  # noqa: E402
 
 PRZYKLAD = """# 2026-12-21 (poniedziałek)
 
@@ -60,6 +60,20 @@ Jakiś wstęp
             dane = dane_widzetu(p)
         self.assertEqual(dane["data"], "2026-12-21")
         self.assertEqual(len(dane["zadania"]), 2)
+
+    def test_wstaw_zadania_podmienia_tylko_liste(self):
+        tekst = "# 2026-12-21\n\n## Zadania\n- [ ] Stare\n- zwykły punkt\n\n## Notatki\n- [ ] w notatkach\n"
+        nowy = wstaw_zadania(tekst, [{"tekst": "Nowe", "zrobione": True}, {"tekst": "Drugie", "zrobione": False}])
+        self.assertEqual(
+            nowy,
+            "# 2026-12-21\n\n## Zadania\n- [x] Nowe\n- [ ] Drugie\n- zwykły punkt\n\n## Notatki\n- [ ] w notatkach\n",
+        )
+        self.assertEqual(parsuj_dzien(nowy), [
+            {"tekst": "Nowe", "zrobione": True}, {"tekst": "Drugie", "zrobione": False}])
+
+    def test_wstaw_zadania_bez_sekcji_i_puste_teksty(self):
+        nowy = wstaw_zadania("# 2026-12-21\n", [{"tekst": "  A\nB ", "zrobione": False}, {"tekst": " "}])
+        self.assertEqual(nowy, "# 2026-12-21\n\n## Zadania\n- [ ] A B\n")
 
 
 if __name__ == "__main__":

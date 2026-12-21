@@ -24,7 +24,8 @@ Asystenci nie zaglądają sobie nawzajem do mózgów, chyba że o to poprosisz
 Widżet to artefakt Claude: https://claude.ai/artifact/TJqNpAeKK5w9rXfQSN8p2X
 Otwórz go w aplikacji Claude na Macu i z jego menu wybierz instalację jako aplikacja (pasek menu).
 Pokazuje zadania na dziś, które Planista zapisuje po porannej rozmowie. Gdy planu na dziś jeszcze nie ma,
-pokazuje „Brak planu na dziś. Porozmawiaj z Planistą.” Odhaczanie zadań: powiedz Planiście, co zrobiłeś.
+pokazuje „Brak planu na dziś. Porozmawiaj z Planistą.” W widżecie kliknij zadanie, żeby je odhaczyć,
+`×`, żeby usunąć, a pole „Dodaj zadanie…” dodaje nowe. Planista zgrywa te zmiany do repozytorium przy kolejnej rozmowie.
 
 ## Przeglądanie mózgów w Obsidianie
 

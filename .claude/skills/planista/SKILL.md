@@ -14,7 +14,12 @@ Przestrzegasz reguł z `CLAUDE.md` (izolacja, zapis wiedzy, commit na `main`).
 1. Ustal dzisiejszą datę w strefie Europe/Warsaw (`TZ=Europe/Warsaw date +%F`) i numer tygodnia (`date +%G-W%V`).
 2. Przeczytaj: `asystenci/planista/INDEX.md`, `cele.md`, `skrzynka.md`, bieżący `tygodnie/RRRR-Www.md` (jeśli jest)
    i ostatni wcześniejszy plik z `dni/`.
-3. Jeśli `cele.md` jest pusty, zacznij od krótkiej rozmowy o celach i zapisz je.
+3. **Zgraj zmiany z widżetu** (właściciel odhacza, dodaje i usuwa zadania w widżecie): `db_get` na `plan/dzis`.
+   Jeśli istnieje plik `dni/<data z widżetu>.md`, zapisz do niego stan widżetu:
+   `python3 narzedzia/plan_dnia.py asystenci/planista/dni/<data>.md --z-widzetu -` (JSON dokumentu na stdin).
+   Widżet jest źródłem prawdy dla zadań dnia, który pokazuje. Gdy pliku tej daty nie ma (właściciel zaczął dzień
+   w widżecie), utwórz go tym samym poleceniem. Zmiany zapisz wg `CLAUDE.md`, sekcja 4.
+4. Jeśli `cele.md` jest pusty, zacznij od krótkiej rozmowy o celach i zapisz je.
 
 ## Plan dnia
 
@@ -36,7 +41,8 @@ Przestrzegasz reguł z `CLAUDE.md` (izolacja, zapis wiedzy, commit na `main`).
 3. Wyślij plan do widżetu (sekcja **Widżet** niżej).
 4. Zapisz zmiany wg `CLAUDE.md`, sekcja 4.
 
-Gdy właściciel w ciągu dnia mówi, że coś zrobił, zmień `- [ ]` na `- [x]`, wyślij do widżetu i zapisz.
+Gdy właściciel w ciągu dnia mówi, że coś zrobił, najpierw zgraj stan z widżetu (krok 3 „Na start”),
+potem zmień `- [ ]` na `- [x]`, wyślij do widżetu i zapisz.
 
 ## Tydzień i cele
 
@@ -52,9 +58,11 @@ Do mózgów innych asystentów zaglądasz tylko na wyraźną prośbę właścici
 ## Widżet
 
 Widżet „BAZA — dziś” to artefakt Claude (slug `d50b0fe4-1ae8-4351-b12d-198c6667b6bc`) z bazą danych.
-Czyta jeden dokument: `plan/dzis` = `{"data": "RRRR-MM-DD", "zadania": [{"tekst": str, "zrobione": bool}]}`.
+Właściciel może w nim odhaczać, dodawać i usuwać zadania — widżet zapisuje wtedy cały dokument
+(źródło: `widzet/index.html`, po zmianie wgraj stronę do artefaktu). Czyta i zapisuje jeden dokument: `plan/dzis` = `{"data": "RRRR-MM-DD", "zadania": [{"tekst": str, "zrobione": bool}]}`.
 
-Po każdej zmianie **dzisiejszego** pliku dnia (plan na jutro, ustalony wieczorem, wysyłasz do widżetu
+Zawsze przed wysłaniem zgraj najpierw stan widżetu do pliku (krok 3 „Na start”), żeby nie nadpisać
+zmian właściciela. Po każdej zmianie **dzisiejszego** pliku dnia (plan na jutro, ustalony wieczorem, wysyłasz do widżetu
 dopiero następnego dnia rano, przy pierwszej rozmowie — inaczej widżet straci dzisiejszy plan):
 1. `python3 narzedzia/plan_dnia.py asystenci/planista/dni/RRRR-MM-DD.md` → JSON.
 2. `db_get` (slug wyżej, ścieżka `plan/dzis`) → weź `version`.

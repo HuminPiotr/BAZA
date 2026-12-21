@@ -4,25 +4,38 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>BAZA — dziś</title>
-<meta name="claude:search" content="Mały widżet z listą zadań na dziś, ustalonych rano z asystentem planującym. Pokazuje datę, zadania do zrobienia i zrobione (przekreślone). Ciemne, kompaktowe okienko do paska menu, w stylu listy to-do.">
+<meta name="claude:search" content="Mały widżet z listą zadań na dziś, ustalonych rano z asystentem planującym. Pokazuje datę i zadania; można je odhaczać, dodawać i usuwać. Ciemne, kompaktowe okienko do paska menu, w stylu listy to-do.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#1a0f1f;--ink:#fff;--mut:#b9a8c9;--acc:#ff8fa3;--dusk:#8f7aa8}
+:root{color-scheme:dark;--bg:#1a0f1f;--ink:#fff;--mut:#b9a8c9;--acc:#ff8fa3;--dusk:#8f7aa8;--line:#3a2a44}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 main{max-width:520px;margin:0 auto;padding:20px 18px 24px}
-header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:1px solid #3a2a44;padding-bottom:12px;margin-bottom:14px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:14px}
 h1{font:300 34px/1.05 "Inter Tight",Inter,sans-serif;margin:0}
 #data{color:var(--mut);font-size:14px}
 #licznik{color:var(--acc);font:500 15px Inter,sans-serif;white-space:nowrap}
-ul{list-style:none;margin:0;padding:0;display:grid;gap:4px}
-li{display:flex;gap:12px;align-items:flex-start;padding:10px 4px;border-radius:8px}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+li{display:flex;gap:4px;align-items:flex-start;border-radius:8px}
+li:hover{background:#24162b}
+li .t{flex:1;display:flex;gap:12px;align-items:flex-start;padding:10px 4px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:8px}
 li .k{flex:none;width:20px;height:20px;margin-top:2px;border:2px solid var(--dusk);border-radius:6px;display:grid;place-items:center;font-size:13px;line-height:1}
 li.z .k{background:var(--acc);border-color:var(--acc);color:var(--bg)}
-li.z span:last-child{color:var(--mut);text-decoration:line-through}
+li.z .tx{color:var(--mut);text-decoration:line-through}
+li .x{flex:none;width:36px;height:44px;background:none;border:0;color:var(--dusk);font-size:20px;line-height:1;cursor:pointer;border-radius:8px;opacity:0}
+li:hover .x,li .x:focus-visible{opacity:1}
+@media (hover:none){li .x{opacity:.7}}
+li .x:hover{color:var(--acc)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+form{display:flex;gap:8px;margin-top:10px}
+form[hidden]{display:none}
+#nowe{flex:1;background:#24162b;border:1px solid var(--line);border-radius:8px;color:var(--ink);font:inherit;padding:9px 12px}
+#nowe::placeholder{color:#7d6a8d}
+#dodaj{background:var(--acc);color:var(--bg);border:0;border-radius:8px;font:500 15px Inter,sans-serif;padding:0 14px;cursor:pointer}
 #info{color:var(--mut);margin:8px 4px}
 #info b{color:var(--acc);font-weight:500}
+#blad{color:var(--acc);font-size:14px;margin:8px 4px 0}
 footer{margin-top:18px;color:#7d6a8d;font-size:13px}
 </style>
 </head>
@@ -34,6 +47,11 @@ footer{margin-top:18px;color:#7d6a8d;font-size:13px}
   </header>
   <ul id="lista"></ul>
   <p id="info">Ładowanie planu…</p>
+  <form id="formularz" hidden autocomplete="off">
+    <input id="nowe" maxlength="200" placeholder="Dodaj zadanie…" aria-label="Nowe zadanie">
+    <button id="dodaj" type="submit">Dodaj</button>
+  </form>
+  <p id="blad" hidden></p>
   <footer>BAZA · Planista</footer>
 </main>
 <script>
@@ -45,55 +63,121 @@ footer{margin-top:18px;color:#7d6a8d;font-size:13px}
     return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
   };
   const ladnaData = () => new Date().toLocaleDateString("pl-PL", {weekday: "long", day: "numeric", month: "long"});
-  let ostatni = null;
+  let ostatni = null;      // ostatni zapisany stan z bazy
+  let lokalny = null;      // stan widoczny (z niezapisanymi zmianami)
+  let wczytano = false;    // czy są jakiekolwiek dane do pokazania
+  let zSerwera = false;    // edycja dopiero po świeżych danych z serwera (nie z cache)
+  let doc = null;
+  let zapisuje = false, czeka = false;
+
+  const zadaniaDzis = rec => rec && rec.data === dzisiaj() && Array.isArray(rec.zadania)
+    ? rec.zadania.map(z => ({tekst: String(z.tekst ?? ""), zrobione: !!z.zrobione})) : null;
 
   function rysuj() {
     $("data").textContent = ladnaData();
     const lista = $("lista"), info = $("info");
     lista.replaceChildren();
     $("licznik").textContent = "";
-    const rec = ostatni;
-    if (!rec || rec.data !== dzisiaj()) {
-      info.innerHTML = "Brak planu na dziś. <b>Porozmawiaj z Planistą.</b>";
+    $("formularz").hidden = !(zSerwera && doc);
+    const zadania = zadaniaDzis(lokalny);
+    if (!wczytano) return;
+    if (!zadania) {
+      info.innerHTML = "Brak planu na dziś. <b>Porozmawiaj z Planistą</b> albo dodaj zadanie.";
       info.hidden = false;
       return;
     }
-    const zadania = Array.isArray(rec.zadania) ? rec.zadania : [];
     if (!zadania.length) {
       info.textContent = "Brak zadań na dziś.";
       info.hidden = false;
       return;
     }
     info.hidden = true;
-    for (const z of zadania) {
+    zadania.forEach((z, i) => {
       const li = document.createElement("li");
       if (z.zrobione) li.className = "z";
+      const t = document.createElement("button");
+      t.type = "button"; t.className = "t";
+      t.setAttribute("aria-pressed", z.zrobione ? "true" : "false");
       const k = document.createElement("span");
-      k.className = "k";
-      k.textContent = z.zrobione ? "✓" : "";
-      const t = document.createElement("span");
-      t.textContent = String(z.tekst ?? "");
-      li.append(k, t);
+      k.className = "k"; k.textContent = z.zrobione ? "✓" : "";
+      const tx = document.createElement("span");
+      tx.className = "tx"; tx.textContent = z.tekst;
+      t.append(k, tx);
+      t.addEventListener("click", () => zmien(l => { l[i].zrobione = !l[i].zrobione; }));
+      const x = document.createElement("button");
+      x.type = "button"; x.className = "x"; x.textContent = "×";
+      x.setAttribute("aria-label", "Usuń: " + z.tekst);
+      x.addEventListener("click", () => zmien(l => { l.splice(i, 1); }));
+      li.append(t, x);
       lista.append(li);
-    }
+    });
     const zrobione = zadania.filter(z => z.zrobione).length;
     $("licznik").textContent = zrobione + " / " + zadania.length;
   }
 
+  function pokazBlad(tekst) {
+    $("blad").textContent = tekst;
+    $("blad").hidden = !tekst;
+  }
+
+  // Zmiana listy: od razu na ekranie, zapis w tle (jeden naraz; kolejne zmiany łączą się w jeden zapis).
+  function zmien(fn) {
+    if (!zSerwera || !doc) return;
+    const zadania = zadaniaDzis(lokalny) || [];
+    fn(zadania);
+    lokalny = {data: dzisiaj(), zadania};
+    rysuj();
+    zapisz();
+  }
+
+  async function zapisz() {
+    if (zapisuje) { czeka = true; return; }
+    zapisuje = true;
+    try {
+      do {
+        czeka = false;
+        const dane = {data: lokalny.data, zadania: lokalny.zadania.map(z => ({tekst: z.tekst, zrobione: z.zrobione}))};
+        await doc.set(dane);
+      } while (czeka);
+      pokazBlad("");
+    } catch (e) {
+      pokazBlad("Nie udało się zapisać zmian. Spróbuj jeszcze raz.");
+      lokalny = ostatni;
+      rysuj();
+    } finally {
+      zapisuje = false;
+    }
+  }
+
+  $("formularz").addEventListener("submit", e => {
+    e.preventDefault();
+    const tekst = $("nowe").value.replace(/\s+/g, " ").trim();
+    if (!tekst) return;
+    $("nowe").value = "";
+    zmien(l => { l.push({tekst, zrobione: false}); });
+    $("nowe").focus();
+  });
+
   rysuj();
-  // Odśwież co 2 minuty (zmiana dnia o północy i ewentualne braki w subskrypcji).
-  setInterval(rysuj, 120000);
+  // Odśwież co 2 minuty (zmiana dnia o północy).
+  setInterval(() => { if (document.activeElement !== $("nowe")) rysuj(); }, 120000);
 
   const limit = setTimeout(() => {
-    if (!ostatni) { $("info").textContent = "Nie udało się wczytać planu. Otwórz widżet ponownie za chwilę."; }
+    if (!wczytano) { $("info").textContent = "Nie udało się wczytać planu. Otwórz widżet ponownie za chwilę."; }
   }, 10000);
 
   (async () => {
     const db = window.claude && window.claude.use ? await window.claude.use("db") : null;
     if (!db) { clearTimeout(limit); $("info").textContent = "Widżet działa tylko po zalogowaniu w Claude."; return; }
-    db.doc("plan/dzis").onSnapshot(snap => {
+    doc = db.doc("plan/dzis");
+    doc.onSnapshot(snap => {
+      const zCache = !!(snap.metadata && snap.metadata.fromCache);
+      if (zCache && !snap.exists) return;   // pusty cache nie znaczy, że nic nie ma
       clearTimeout(limit);
       ostatni = snap.exists ? snap.data() : null;
+      wczytano = true;
+      if (!zCache) zSerwera = true;
+      if (!zapisuje) lokalny = ostatni;
       rysuj();
     }, () => {
       clearTimeout(limit);
@@ -102,5 +186,6 @@ footer{margin-top:18px;color:#7d6a8d;font-size:13px}
   })();
 }
 </script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>

@@ -16,3 +16,11 @@
 | `data` = dziś, zadania | lista, zrobione przekreślone, licznik „zrobione / wszystkie” |
 
 Tekst zadań wstawiany jest jako tekst (nie HTML).
+
+## Edycja w widżecie (od 2026-12-21)
+
+- Kliknięcie zadania odhacza / odznacza, `×` usuwa, pole „Dodaj zadanie…” dodaje na końcu.
+- Każda zmiana zapisuje cały dokument `plan/dzis` (`doc.set`), jeden zapis naraz; szybkie zmiany łączą się.
+- Edycja włącza się dopiero po świeżych danych z serwera (nie z cache).
+- Gdy w bazie jest plan z innego dnia, dodanie zadania zaczyna nowy dzień (`data` = dziś).
+- Planista na starcie rozmowy zgrywa stan widżetu do `dni/<data>.md` (`plan_dnia.py --z-widzetu`).
