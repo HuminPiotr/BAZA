@@ -110,6 +110,29 @@ form#pisz{padding:12px 24px 18px}
 #d-lista .start{flex:none;width:36px;height:44px;background:none;border:0;border-radius:10px;color:var(--acc);font-size:14px}
 #d-lista .start:hover{background:#2f2139}
 #d-lista .start-pusty{flex:none;width:36px}
+#m-stat .staty{max-width:720px;margin:0 auto;padding:8px 24px 32px}
+#m-stat h3{font:600 15px "Inter Tight",Inter,sans-serif;margin:26px 0 10px}
+#m-stat h3 small,#m-stat small{color:var(--mut);font-weight:400}
+#s-dni{display:grid;grid-template-columns:repeat(15,1fr);gap:5px;max-width:420px}
+.kw{display:inline-block;aspect-ratio:1;min-width:14px;border-radius:5px;background:#2a1c34;border:1px solid var(--line)}
+.kw.zaliczone{background:var(--ok);border-color:var(--ok)}
+.kw.czesciowo{background:#7a5a8f;border-color:#7a5a8f}
+.leg{color:var(--mut);font-size:13px;display:flex;gap:6px;align-items:center}
+.leg .kw{width:12px;min-width:12px;margin-left:8px}
+.tydz{display:grid;grid-template-columns:90px 1fr 150px;gap:10px;align-items:center;margin:4px 0;font-size:14px}
+.tydz .et{color:var(--mut)}
+.tor{position:relative;height:12px;background:#24162b;border-radius:6px}
+.pas{position:absolute;left:0;top:0;bottom:0;background:var(--acc);border-radius:6px}
+.cel{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--mut)}
+.wart{font-variant-numeric:tabular-nums}
+#s-okres{display:flex;gap:6px;margin-bottom:10px}
+#s-okres [aria-pressed=true]{background:#38243f;border-color:var(--acc)}
+.obsz{margin-bottom:8px}
+.podproj{display:flex;justify-content:space-between;margin-left:100px;max-width:calc(100% - 260px);font-size:13px;color:var(--mut)}
+#s-proj{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+#s-proj li{display:flex;gap:10px;align-items:center;font-size:14px}
+#s-proj .wart{margin-left:auto}
+.kropka{width:10px;height:10px;border-radius:50%;flex:none}
 #m-dzis.minimum header{background:#3a1f33}
 #m-dzis.minimum #d-licznik{color:var(--ok)}
 #d-min{color:var(--ok);font-weight:600;white-space:nowrap}
@@ -148,6 +171,7 @@ form#pisz{padding:12px 24px 18px}
   <aside>
     <div class="marka">BAZA<span>.</span></div>
     <button class="um" type="button" id="b-dzis"><span class="av" style="background:#ff8fa3">✓</span><span><b>Dziś</b><small id="dzis-licznik">plan dnia</small></span></button>
+    <button class="um" type="button" id="b-stat"><span class="av" style="background:#8fc8ff">▤</span><span><b>Statystyki</b><small>jednostki i obszary</small></span></button>
     <div class="etyk">Umysły</div>
     <nav id="umysly" aria-label="Umysły"></nav>
     <div class="dol">
@@ -196,6 +220,22 @@ form#pisz{padding:12px 24px 18px}
       <p class="etyk">Plan układasz z Planistą; tutaj odhaczasz, dodajesz i usuwasz zadania. Zmiany trafiają do <code>asystenci/planista/dni/</code> i na GitHuba kilka sekund po ostatnim kliknięciu.</p>
     </div></div>
   </main>
+  <main id="m-stat" hidden>
+  <header><div style="flex:1"><b style="display:block;font:600 17px 'Inter Tight',Inter,sans-serif">Statystyki</b><small style="color:var(--mut);font-size:13px">Jednostki pracy z plików dni Planisty</small></div></header>
+  <div style="flex:1;overflow:auto"><div class="lista staty">
+    <h3>Ostatnie 30 dni</h3>
+    <p id="s-seria"></p>
+    <div id="s-dni"></div>
+    <p class="leg"><span class="kw zaliczone"></span> minimum <span class="kw czesciowo"></span> część <span class="kw brak"></span> nic</p>
+    <h3>Tygodnie <small>(kreska = 3 jednostki × 7 dni)</small></h3>
+    <div id="s-tyg"></div>
+    <h3>Obszary</h3>
+    <div id="s-okres" role="group" aria-label="Okres"><button class="btn" type="button" data-okres="tydzien">Ten tydzień</button><button class="btn" type="button" data-okres="miesiac">Ten miesiąc</button><button class="btn" type="button" data-okres="wszystko">Od początku</button></div>
+    <div id="s-obszary"></div>
+    <h3>Projekty</h3>
+    <ul id="s-proj"></ul>
+  </div></div>
+</main>
 </div>
 
 <div id="panel" hidden role="dialog" aria-modal="true" aria-labelledby="p-tyt">
@@ -771,7 +811,8 @@ function panelProjektu(cel) {
   setTimeout(() => $('#np-nazwa')?.focus(), 0);
 }
 function pokazDzis(tak) {
-  st.dzis = tak; $('main:not(#m-dzis)').hidden = tak; $('#m-dzis').hidden = !tak;
+  st.dzis = tak; $('main:not(#m-dzis):not(#m-stat)').hidden = tak; $('#m-dzis').hidden = !tak;
+  $('#m-stat').hidden = true; $('#b-stat').setAttribute('aria-current', 'false');
   $('#b-dzis').setAttribute('aria-current', String(tak)); rysujUmysly();
   if (tak) czytajProjekty().then(() => { rysujWyborProjektu(); return wczytajDzien(dz.data); });
 }
@@ -893,7 +934,80 @@ $('#t-pauza').addEventListener('click', () => {
 });
 $('#t-stop').addEventListener('click', () => { zapiszTimer(null); tickTimera(); odswiezTray(); });
 setInterval(tickTimera, 1000); tickTimera();
-window.__bazaTest = {parsujZadanie, liniaZadania, formatJednostek, fazaTimera, tickTimera};
+// ---------- Statystyki ----------
+const KOLOR_OBSZ = {praca: '#8fc8ff', fundacja: '#ffc46b', nauka: '#8fe3b0', bez: '#7d6a8d'};
+const plusDni = (d, n) => { const x = zData(d); x.setDate(x.getDate() + n); return dzis(x); };
+const poniedzialek = d => plusDni(d, -((zData(d).getDay() + 6) % 7));
+function statystyki(dni, projektyLista, dzisData) {
+  const suma = d => sumaDnia(dni[d] || []), stan = t => t >= MINIMUM ? 'zaliczone' : t > 0 ? 'czesciowo' : 'brak';
+  const ostatnie30 = [];
+  for (let i = 29; i >= 0; i--) { const d = plusDni(dzisData, -i), t = suma(d); ostatnie30.push({data: d, trzecie: t, stan: stan(t)}); }
+  // Seria: dziś liczy się, gdy już zaliczone; inaczej liczymy od wczoraj.
+  let seria = 0, d = suma(dzisData) >= MINIMUM ? dzisData : plusDni(dzisData, -1);
+  while (suma(d) >= MINIMUM) { seria++; d = plusDni(d, -1); }
+  const daty = Object.keys(dni).filter(x => x <= dzisData).sort();
+  let najdluzszaSeria = 0, biez = 0, poprz = null;
+  for (const x of daty) {
+    if (suma(x) >= MINIMUM) { biez = poprz && plusDni(poprz, 1) === x ? biez + 1 : 1; poprz = x; najdluzszaSeria = Math.max(najdluzszaSeria, biez); }
+  }
+  const tygodnie = [], pon = poniedzialek(dzisData);
+  for (let i = 11; i >= 0; i--) {
+    const p = plusDni(pon, -7 * i); let t = 0, n = 0;
+    for (let k = 0; k < 7; k++) { const x = plusDni(p, k); if (x > dzisData) break; t += suma(x); n++; }
+    tygodnie.push({poniedzialek: p, trzecie: t, sredniaDzienna: n ? t / n : 0});
+  }
+  const od = {tydzien: pon, miesiac: dzisData.slice(0, 8) + '01', wszystko: ''};
+  const obszary = {}, proj = {};
+  for (const okres of Object.keys(od)) obszary[okres] = Object.fromEntries([...OBSZARY, 'bez'].map(o => [o, {trzecie: 0, projekty: {}}]));
+  for (const x of daty) for (const z of dni[x]) {
+    if (!z.zrobione || !z.trzecie) continue;
+    for (const okres of Object.keys(od)) {
+      if (x < od[okres]) continue;
+      const o = obszary[okres][z.obszar || 'bez'];
+      o.trzecie += z.trzecie;
+      if (z.projekt) o.projekty[z.projekt] = (o.projekty[z.projekt] || 0) + z.trzecie;
+    }
+    if (z.projekt) { const p = proj[z.projekt] ||= {trzecie: 0, ostatnio: null}; p.trzecie += z.trzecie; p.ostatnio = x; }
+  }
+  const lista = projektyLista.map(p => ({...p, trzecie: proj[p.slug]?.trzecie || 0, ostatnio: proj[p.slug]?.ostatnio || null}));
+  for (const s of Object.keys(proj)) if (!projektyLista.some(p => p.slug === s)) lista.push({slug: s, tytul: s, obszar: null, status: 'brak pliku', ...proj[s]});
+  lista.sort((a, b) => b.trzecie - a.trzecie || a.tytul.localeCompare(b.tytul, 'pl'));
+  return {ostatnie30, seria, najdluzszaSeria, tygodnie, obszary, projekty: lista};
+}
+const stt = {okres: 'tydzien', dane: null};
+async function wczytajStatystyki() {
+  const w = await D.fs.readdir(ROOT() + '/' + DNI).catch(() => []), dni = {};
+  await Promise.all(w.filter(e => e.isFile && /^\d{4}-\d\d-\d\d\.md$/.test(e.name)).map(async e => { dni[e.name.slice(0, 10)] = parsujDzien(await rdOr(`${DNI}/${e.name}`)); }));
+  stt.dane = statystyki(dni, await czytajProjekty(), dzis());
+  rysujStatystyki();
+}
+const dataKrotko = d => zData(d).toLocaleDateString('pl-PL', {day: 'numeric', month: 'short'});
+function rysujStatystyki() {
+  const s = stt.dane; if (!s) return;
+  $('#s-seria').innerHTML = `<b>${s.seria}</b> ${s.seria === 1 ? 'dzień' : 'dni'} z rzędu z minimum · najdłużej <b>${s.najdluzszaSeria}</b>`;
+  $('#s-dni').innerHTML = s.ostatnie30.map(x => `<span class="kw ${x.stan}" title="${esc(dataKrotko(x.data))}: ${formatJednostek(x.trzecie)} j."></span>`).join('');
+  const maks = Math.max(MINIMUM * 7, ...s.tygodnie.map(t => t.trzecie));
+  $('#s-tyg').innerHTML = s.tygodnie.map(t => `<div class="tydz"><span class="et">${esc(dataKrotko(t.poniedzialek))}</span>
+    <span class="tor"><span class="pas" style="width:${(t.trzecie / maks * 100).toFixed(1)}%"></span><span class="cel" style="left:${(MINIMUM * 7 / maks * 100).toFixed(1)}%"></span></span>
+    <span class="wart">${formatJednostek(t.trzecie)} <small>· ${(t.sredniaDzienna / 3).toFixed(1).replace('.', ',')}/dzień</small></span></div>`).join('');
+  document.querySelectorAll('#s-okres button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.okres === stt.okres)));
+  const ob = s.obszary[stt.okres], razem = Object.values(ob).reduce((a, o) => a + o.trzecie, 0) || 1;
+  $('#s-obszary').innerHTML = Object.entries(ob).filter(([k, o]) => k !== 'bez' || o.trzecie).map(([k, o]) => `<div class="obsz" data-obszar="${k}" data-trzecie="${o.trzecie}">
+    <div class="tydz"><span class="et">${k === 'bez' ? 'bez obszaru' : k}</span><span class="tor"><span class="pas" style="width:${(o.trzecie / razem * 100).toFixed(1)}%;background:${KOLOR_OBSZ[k]}"></span></span>
+    <span class="wart">${formatJednostek(o.trzecie)} <small>· ${Math.round(o.trzecie / razem * 100)}%</small></span></div>
+    ${Object.entries(o.projekty).sort((a, b) => b[1] - a[1]).map(([p, t]) => `<div class="podproj"><span>${esc(nazwaProjektu(p))}</span><span>${formatJednostek(t)}</span></div>`).join('')}</div>`).join('');
+  $('#s-proj').innerHTML = s.projekty.map(p => `<li><span class="kropka" style="background:${KOLOR_OBSZ[p.obszar || 'bez']}"></span><b>${esc(p.tytul)}</b>
+    <small>${esc(p.obszar || '')}${p.status !== 'aktywny' ? ' · ' + esc(p.status) : ''}</small><span class="wart">${formatJednostek(p.trzecie)} j.<small>${p.ostatnio ? ' · ostatnio ' + esc(dataKrotko(p.ostatnio)) : ''}</small></span></li>`).join('') || '<li><small>Brak projektów.</small></li>';
+}
+function pokazStat() {
+  pokazDzis(false); st.dzis = true;
+  $('main:not(#m-dzis):not(#m-stat)').hidden = true; $('#m-stat').hidden = false;
+  $('#b-stat').setAttribute('aria-current', 'true'); rysujUmysly();
+  wczytajStatystyki();
+}
+$('#b-stat').addEventListener('click', pokazStat);
+$('#s-okres').addEventListener('click', e => { const b = e.target.closest('[data-okres]'); if (b) { stt.okres = b.dataset.okres; rysujStatystyki(); } });
+window.__bazaTest = {parsujZadanie, liniaZadania, formatJednostek, fazaTimera, tickTimera, statystyki};
 
 // ---------- Start ----------
 async function start() {

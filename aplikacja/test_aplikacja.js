@@ -204,6 +204,35 @@ const sprawdz = (n, ok, dane) => { console.log(ok ? 'ok  ' : 'FAIL', n, ok ? '' 
   sprawdz('timer: stop', (await pasek())[0] && !(await pg.evaluate(() => localStorage.getItem('baza.timer'))));
   await pg.click('#d-next'); await pg.waitForTimeout(200);
   sprawdz('Dziś: jutro bez planu', (await pg.textContent('#d-tyt')) === 'Jutro' && (await pg.textContent('#d-info')) === 'Brak planu na ten dzień.', await pg.textContent('#d-info'));
+  // Statystyki: czysta funkcja.
+  const S1 = await pg.evaluate(() => {
+    const t = window.__bazaTest, z = (...l) => l.map(t.parsujZadanie);
+    const dni = {'2026-12-23': z('- [x] 🔴 A #praca [[projekty/a]]', '- [x] 🔴 G #praca', '- [x] 🔴 H #nauka', '- [ ] 🔴 nie #praca'),
+      '2026-12-22': z('- [x] 🔴 B #fundacja', '- [x] 🔴 B2 #fundacja', '- [x] 🔴 B3 #fundacja', '- [x] 🟢 C #fundacja'),
+      '2026-12-21': z('- [x] 🔴 D #nauka'), '2026-12-15': z('- [x] 🟡 E #praca [[projekty/a]]', '- [x] 🟢 F', '- [x] 🔴 X', '- [x] 🔴 Y')};
+    return t.statystyki(dni, [{slug: 'a', tytul: 'Projekt A', obszar: 'praca', status: 'aktywny'}], '2026-12-23');
+  });
+  const ost = d => S1.ostatnie30.find(x => x.data === d);
+  sprawdz('stat: ostatnie 30 dni', S1.ostatnie30.length === 30 && S1.ostatnie30.at(-1).data === '2026-12-23' && ost('2026-12-21').stan === 'czesciowo' && ost('2026-12-20').stan === 'brak' && ost('2026-12-22').stan === 'zaliczone', S1.ostatnie30.slice(-4));
+  sprawdz('stat: seria', S1.seria === 2 && S1.najdluzszaSeria === 2, [S1.seria, S1.najdluzszaSeria]);
+  sprawdz('stat: tygodnie od poniedziałku', S1.tygodnie.length === 12 && S1.tygodnie.at(-1).poniedzialek === '2026-12-21' && S1.tygodnie.at(-1).trzecie === 22 && S1.tygodnie.at(-2).trzecie === 9 && Math.abs(S1.tygodnie.at(-1).sredniaDzienna - 22 / 3) < 1e-9, S1.tygodnie.slice(-2));
+  sprawdz('stat: obszary w okresach', S1.obszary.tydzien.praca.trzecie === 6 && S1.obszary.tydzien.fundacja.trzecie === 10 && S1.obszary.tydzien.nauka.trzecie === 6 && S1.obszary.miesiac.praca.trzecie === 8 && S1.obszary.wszystko.bez.trzecie === 7 && S1.obszary.miesiac.praca.projekty.a === 5, S1.obszary);
+  sprawdz('stat: projekty', S1.projekty.length === 1 && S1.projekty[0].trzecie === 5 && S1.projekty[0].ostatnio === '2026-12-23' && S1.projekty[0].tytul === 'Projekt A', S1.projekty);
+  // Statystyki: widok.
+  const dniTemu = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  fs.writeFileSync(path.join(kat, `asystenci/planista/dni/${dniTemu(8)}.md`), `# ${dniTemu(8)}\n\n## Zadania\n- [x] 🔴 Stary #fundacja [[projekty/aplikacja-baza]]\n`);
+  fs.writeFileSync(path.join(kat, `asystenci/planista/dni/${dniTemu(2)}.md`), `# ${dniTemu(2)}\n\n## Zadania\n- [x] 🟢 Mały #nauka\n`);
+  await pg.click('#b-stat'); await pg.waitForSelector('#s-dni .kw');
+  sprawdz('stat: widok', !(await pg.isVisible('#m-dzis')) && (await pg.$$('#s-dni .kw')).length === 30 && (await pg.$$('#s-tyg .tydz')).length === 12 && /\d/.test(await pg.textContent('#s-seria')), await pg.textContent('#m-stat'));
+  const fund = () => pg.$eval('#s-obszary [data-obszar="fundacja"]', e => +e.dataset.trzecie).catch(() => 0);
+  await pg.click('#s-okres [data-okres="tydzien"]'); const fT = await fund();
+  await pg.click('#s-okres [data-okres="wszystko"]'); const fW = await fund();
+  if (process.argv[4]) await pg.screenshot({path: process.argv[4]});
+  sprawdz('stat: przełącznik okresu', fW - fT >= 3 && (await pg.textContent('#s-obszary')).includes('fundacja'), [fT, fW, await pg.textContent('#s-obszary')]);
+  const pr = await pg.textContent('#s-proj');
+  sprawdz('stat: lista projektów', pr.includes('Aplikacja BAZA') && pr.includes('1'), pr);
+  await pg.click('#b-dzis');
+  sprawdz('stat: powrót do Dziś', (await pg.isVisible('#m-dzis')) && !(await pg.isVisible('#m-stat')));
   await pg.click('.um[data-id="planista"]');
   sprawdz('powrót do czatu', !(await pg.isVisible('#m-dzis')) && (await pg.textContent('#h-nazwa')) === 'Planista');
 
